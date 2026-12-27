@@ -120,6 +120,7 @@ function objective(z = S.map) {
 }
 // Con todas las pegatinas: la misión que quede, quien enseñe algo de tu nivel o el examen
 function despues() {
+  if (S.level === 3 || S.level === 4) { const k = capNext(); if (k >= 0 && !QUESTS.some(q => questOn(q) && !questDone(q.id))) return { txt: `sigue con «Un anno in Italia»: el capítulo <b>${esc(ANNO[k].title)}</b> te espera en cualquier librería o en Practicar.` }; }
   const P = QUESTS.filter(q => questOn(q) && !questDone(q.id)), q = P.find(q => q.after) || P[0]; if (q) { const [n, z] = nameOfNPC(questStep(q).at); return { n, txt: `${q.es}. Habla con <b>${n.name}</b> (${where(n, z)}).` }; }
   for (const z of [S.map, ...ORDEN]) { const n = MAPS[z].npcs.find(n => teachable(n).some(e => e.lvl === S.level)); if (n) return { n, txt: `<b>${n.name}</b> (${where(n, z)}) aún tiene cosas de nivel ${LEVELS[S.level]} que enseñarte.` }; }
   return { txt: 'tienes todas las pegatinas y ya conoces todo lo de tu nivel. Repasa, practica y prepara el examen de nivel.' };
@@ -159,7 +160,7 @@ async function doorEvent(id) {
     await fadeTo(1); S.hp = maxHP(); S.home = S.map; save(); sfx('heal'); await sleep(700); await fadeTo(0); toast('💛 Energía al máximo');
   } else if (id === 'metro') return metro(); else if (id === 'stazione') return stazione();
   else if (scene) { if (await runEscena(id)) return; }
-  else if (id === 'libreria') { await say([['Il libraio', 'Benvenuti! Cerca qualcosa da leggere?', '¡Bienvenidos! ¿Busca algo para leer?']]); await textos(); }
+  else if (id === 'libreria') { await say([['Il libraio', 'Benvenuti! Cerca qualcosa da leggere?', '¡Bienvenidos! ¿Busca algo para leer?']]); const i = await choose([`📖 Un anno in Italia <small>una historia por capítulos</small>`, '📚 Postales y lecturas cortas'], { cls: 'wide' }); if (i === 0) await annoMenu(); else if (i === 1) await textos(); }
   else if (id === 'studio') { await say([S.map === 'burano' ? ['Ines', 'Entra, entra. Qui Lucia faceva scuola: di’ una frase, che io intanto conto i punti.', 'Pasa, pasa. Aquí daba clase Lucia: di una frase, que yo mientras cuento los puntos.'] : ['Ada', 'Prego, la camera oscura è di là. Raccontami una frase, io intanto stampo.', 'Adelante, el cuarto oscuro está por ahí. Cuéntame una frase, yo mientras revelo.']]); await speakMenu(); }
   else if (id === 'chiesa') await say([['Il parroco', 'I mosaici sono del dodicesimo secolo. Accenda la luce, ma parli piano!', 'Los mosaicos son del siglo XII. ¡Encienda la luz, pero hable bajito!'], '✨ Los mosaicos dorados de Santa Maria brillan en silencio.']);
   else if (id === 'casa') { await say([['La signora Carla', 'È la casa di Lucia. Leggi ad alta voce: qui le parole suonano meglio.', 'Es la casa de Lucia. Lee en voz alta: aquí las palabras suenan mejor.']]); await speakMenu(); }

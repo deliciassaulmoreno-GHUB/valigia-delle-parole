@@ -23,7 +23,7 @@ async function pianoOggi() {
   if (S.piano.r === undefined && !await planSetup()) return;
   for (;;) {
     const c = oggi().c, G = planGoal(), rest = S.piano.f ? giorni(S.piano.f) : null, row = (k, t, f) => G[k] ? [`${(c[k] || 0) >= G[k] ? '✅' : '⬜'} ${t} <small>${Math.min(c[k] || 0, G[k])} de ${G[k]}</small>`, f] : null;
-    const O = [row('R', 'Repasar palabras', review), row('N', 'Palabras nuevas', impara), row('P', 'Hablar y conversar', fluidezMenu), row('E', 'Escuchar', ascoltoMenu), row('L', 'Leer', textos), ['⚙️ Cambiar ritmo o fecha', planSetup]].filter(Boolean);
+    const O = [row('R', 'Repasar palabras', review), row('N', 'Palabras nuevas', impara), row('P', 'Hablar y conversar', fluidezMenu), row('E', 'Escuchar', ascoltoMenu), row('L', 'Leer', S.level > 2 ? annoMenu : textos), ['⚙️ Cambiar ritmo o fecha', planSetup]].filter(Boolean);
     const i = await choose(O.map(o => o[0]), { cls: 'wide', prompt: [`<b>Hoy te toca</b> · ${RITMI[S.piano.r][0]}${rest === null ? '' : rest < 0 ? '<br>La fecha del examen ya pasó.' : rest === 0 ? '<br>¡El examen es hoy! In bocca al lupo!' : `<br>Faltan <b>${rest}</b> días para el examen.`}`] }); if (i < 0) return; await O[i][1]();
   }
 }
