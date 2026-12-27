@@ -6,8 +6,8 @@ const ALL = [...VOCAB, ...GRAMMAR], isWord = e => e.cat === 'word';
 const maxStars = 5, stars = m => '★'.repeat(m) + '☆'.repeat(maxStars - m);
 function learn(id) { if (S.known[id]) return false; S.known[id] = { m: 0, ok: 0, ko: 0, due: 0 }; return true; }
 // Repetir algo antes de que le toque es práctica: cuenta como acierto, pero no sube de estrella
-function record(e, ok, soft) {
-  const k = S.known[e.id] || (S.known[e.id] = { m: 0, ok: 0, ko: 0 }), m0 = k.m, ready = !k.due || Date.now() >= k.due - 6e4;
+function record(e, ok, soft, st = S.known) {
+  const k = st[e.id] || (st[e.id] = { m: 0, ok: 0, ko: 0 }), m0 = k.m, ready = !k.due || Date.now() >= k.due - 6e4;
   if (ok && !ready) { k.ok++; S.stats.ok++; return; }
   if (ok) { k.ok++; k.m = Math.min(5, k.m + 1); S.stats.ok++; } else { k.ko++; if (!soft) k.m = Math.max(0, k.m - 1); S.stats.ko++; }
   k.due = ok ? planNext(k, m0) : planFail(k, m0, soft, ready);
@@ -58,7 +58,7 @@ function makeQ(e, kind) {
   if (kind === 'w') return { ...base, write: 1 };
   return { ...base, prompt: '¿Qué significa?', big: esc(e.it), speak: e.it, opts: [e, ...W].map(x => esc(x.es)), src: [e, ...W] };
 }
-async function askAny(q, o = {}) { if (q.write) return askWrite(q, o); if (q.words) return askTiles(q, o); return askQ(q, o); }
+async function askAny(q, o = {}) { if (q.frase) return askFrQ(q, o); if (q.write) return askWrite(q, o); if (q.words) return askTiles(q, o); return askQ(q, o); }
 
 // ---------- respuestas escritas ----------
 const plain = s => s.toLowerCase().replace(/[’`´]/g, "'").replace(/\s+/g, ' ').replace(/[.!?¡¿,]/g, '').trim(), flat = s => plain(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\ba'(?= |$)/g, 'a').replace(/'/g, ' ').replace(/\s+/g, ' ').trim();
@@ -90,10 +90,10 @@ async function round(qs, { title = 'Práctica', rec = true } = {}) {
   qs = qs.filter(Boolean); if (!qs.length) { toast('Aún no hay nada que practicar aquí: habla antes con la gente.'); return 0; } let ok = 0; const miss = [];
   for (let i = 0; i < qs.length; i++) {
     const q = qs[i], r = await askAny(q, { full: true, quit: true, header: `<div class="prog">${title} · ${i + 1} de ${qs.length}<div class="pbar"><i style="width:${i / qs.length * 100}%"></i></div></div>` }); if (r.flee) break;
-    if (r.ok) ok++; if (q.entry && rec) record(q.entry, r.ok, r.soft); else S.stats[r.ok ? 'ok' : 'ko']++;
+    if (r.ok) ok++; if (q.entry && rec) record(q.entry, r.ok, r.soft); else if (!q.frase) S.stats[r.ok ? 'ok' : 'ko']++;
     if (!r.ok && !q.again) { miss.push(q); if (q.entry && qs.length < 24) qs.push({ ...(q.write ? q : makeQ(q.entry)), again: 1 }); }                       // lo fallado vuelve al final, una vez
   }
-  save(); const n = qs.filter(q => !q.again).length, L = [...new Set(miss.map(q => q.entry).filter(Boolean))];
+  save(); const n = qs.filter(q => !q.again).length, L = [...new Set(miss.map(q => q.entry || q.frase).filter(Boolean))];
   await info('card', `<div class="ctitle">${title}</div><div class="big">${miss.length ? (miss.length <= n / 3 ? '👏' : '💪') : '🌟'} ${n - miss.length}/${n}</div><div class="mean">${miss.length ? 'a la primera' : 'Tutto giusto! ¡Todo bien!'}</div>${L.length ? `<div class="miss">${L.map(e => `<div><b>${esc(e.it || e.title)}</b><small>${esc(e.es.replace(/<[^>]+>/g, '').slice(0, 60))}</small></div>`).join('')}</div>` : ''}`); return ok;
 }
 // En A1 escribir es un extra que se elige aparte; desde A2 entra en el repaso lo que ya va por ★★★
@@ -127,12 +127,12 @@ const today = () => { const d = new Date(Date.now() - 4 * 36e5); return `${d.get
 const streak = () => S.day.d === today() || S.day.d === yesterday() ? S.day.n || 0 : 0;
 async function daily() {
   if (knownList().length < 4) return say(['La práctica del día se prepara con lo que ya conoces. Aprende primero unas palabras con Giulia.']);
-  const L = dueBatch(6, 4), more = weakFirst(knownList(e => !L.includes(e))).slice(0, 6 - L.length); await round([...shuffle([...L, ...more]).map(reviewQ), ...DRILLS.articoli.make(1), ...DRILLS.falsi.make(1), ...DRILLS.verbi.make(1), ...DRILLS.ordina.make(1)], { title: 'Práctica del día' });
+  const L = dueBatch(6, 4), more = weakFirst(knownList(e => !L.includes(e))).slice(0, 6 - L.length); await round([...shuffle([...L, ...more]).map(reviewQ), ...DRILLS.articoli.make(1), ...DRILLS.falsi.make(1), ...DRILLS.verbi.make(1), ...DRILLS.ordina.make(1), ...frDue().slice(0, 3).map(frQ)], { title: 'Práctica del día' });
   if (S.day.d !== today()) { S.day = { d: today(), n: streak() + 1 }; save(); sfx('stamp'); toast(`🔥 ${S.day.n} ${S.day.n === 1 ? 'día' : 'días'} seguidos practicando`, 3500); }
 }
 async function practiceMenu() {
   for (;;) {
-    const n = stuckList().length, d = dueList().length, O = [[`🔁 Repasar <small>${d ? `te tocan ${d}` : 'nada pendiente'}</small>`, review], [`🔥 Práctica del día <small>${S.day.d === today() ? 'hecha hoy ✓' : `racha: ${streak()}`}</small>`, daily], ['🎙 Hablar en voz alta', speakMenu], ['✍️ Escribir <small>con teclado, sin opciones</small>', () => round(DRILLS.scrivi.make(8), { title: 'Escribir' })], ['📚 Lecturas y escuchas', textos], ['🧩 Ordenar frases', () => round(DRILLS.ordina.make(6), { title: 'Ordenar frases' })], ['🏃 Conjugar verbos', () => round(DRILLS.verbi.make(8), { title: 'Conjugar verbos' })], ['🎯 Artículos y plurales', () => round(DRILLS.articoli.make(8), DRILLS.articoli)], ['👯 Consonantes dobles', () => round(DRILLS.doppie.make(8), DRILLS.doppie)], ['⚠️ Falsos amigos', () => round(DRILLS.falsi.make(8), DRILLS.falsi)], ['📍 Preposiciones', () => round(DRILLS.prep.make(8), DRILLS.prep)]];
+    const n = stuckList().length, d = dueList().length, O = [[`🔁 Repasar <small>${d ? `te tocan ${d}` : 'nada pendiente'}</small>`, review], [`🔥 Práctica del día <small>${S.day.d === today() ? 'hecha hoy ✓' : `racha: ${streak()}`}</small>`, daily], ['🗣 Hablar y conversar <small>frases, diálogos, relatos y dictado</small>', fluidezMenu], ['✍️ Escribir <small>con teclado, sin opciones</small>', () => round(DRILLS.scrivi.make(8), { title: 'Escribir' })], ['📚 Lecturas y escuchas', textos], ['🧩 Ordenar frases', () => round(DRILLS.ordina.make(6), { title: 'Ordenar frases' })], ['🏃 Conjugar verbos', () => round(DRILLS.verbi.make(8), { title: 'Conjugar verbos' })], ['🎯 Artículos y plurales', () => round(DRILLS.articoli.make(8), DRILLS.articoli)], ['👯 Consonantes dobles', () => round(DRILLS.doppie.make(8), DRILLS.doppie)], ['⚠️ Falsos amigos', () => round(DRILLS.falsi.make(8), DRILLS.falsi)], ['📍 Preposiciones', () => round(DRILLS.prep.make(8), DRILLS.prep)]];
     if (n) O.splice(2, 0, [`🧗 Se me resisten <small>${n}</small>`, stuckMenu]);
     const i = await choose(O.map(o => o[0]), { cls: 'menu grid' }); if (i < 0) return; await O[i][1]();
   }

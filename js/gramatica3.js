@@ -78,5 +78,3 @@ GRAMMAR.push(
     [['aunque solo sea', 'non foss’altro che per curiosità'], ['de eso nada', 'altro che vacanza!'], ['ni hablar', 'figuriamoci se viene'], ['qué va', 'macché stanco!'], ['ni adrede', 'manco a farlo apposta, piovve']], 'Altro che gonfie vele: siamo alla frutta!', '¡Qué viento en popa ni qué nada: estamos en las últimas!',
     [['___ stanco! Ho appena cominciato.', 'Macché', 'Semmai', 'Purché', 'Nonché'], ['Vacci, non ___ che per curiosità.', 'foss’altro', 'è altro', 'sia altri', 'fosse altri'], ['È tirchio: ___ se paga lui!', 'figuriamoci', 'magari', 'nonostante', 'altroché di'], ['___ che riposo: ho lavorato il doppio!', 'Altro', 'Macché', 'Tanto', 'Meno'], ['Manco a ___ apposta, è mancata la luce.', 'farlo', 'fare', 'fatto', 'facendolo di']]),
 );
-const LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], TOP = 6;    // TOP: último nivel con contenido
-const ENTRY = {}; VOCAB.concat(GRAMMAR).forEach(e => (ENTRY[e.id] = e));

@@ -142,6 +142,7 @@ async function talkNPC(n) {
     if (n.drill) add(DRILLS[n.drill].btn, () => round(DRILLS[n.drill].make(6), { title: DRILLS[n.drill].title }));
     if (mine.length >= 4) add('💬 Charlar y repasar', () => round(weakFirst(mine).slice(0, 6).map(e => makeQ(e)), { title: n.name }));
     if (mine.length >= 4) add('🎙 Practicar en voz alta', () => speakList(shuffle(mine.filter(e => e.ex && e.ex.length < 60)).slice(0, 3).map(e => ({ it: e.ex, es: e.exEs }))));
+    const dg = DIALOGHI.filter(d => d.at === n.id && d.lvl <= S.level); if (dg.length) add(`🗣 Conversar <small>${esc(dg[0].title)}</small>`, () => conversa(dg[0]));
     if (!opts.length) return; add('👋 Ciao!');
     const i = await choose(opts.map(o => o[0]), { cls: 'wide' }); if (i < 0 || !opts[i][1]) return; if (await opts[i][1]() === 'fin') return; save();
   }

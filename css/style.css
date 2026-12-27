@@ -117,3 +117,7 @@ button:disabled { opacity: .4; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .card, .stik.big, #banner { animation: none; } }
 /* anuncio de la estación escrito (sin voz) y títulos largos junto al botón de salir */
 .anun { font-size: 18px; line-height: 1.35; display: block; font-weight: 600; } #quiz .qx ~ .qp { padding: 0 92px; }
+/* fluidez */
+.frase .wf { max-width: 720px; } .frase .wf input { font-size: 20px; text-align: left; } .fes { font-size: 21px; color: #2a1a14; text-align: center; margin: 6px 0; } .falta { color: #b3261e; text-decoration-thickness: 2px; }
+.modelo { background: #fff6ea; border: 2px solid #e0c8aa; border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 19px; line-height: 1.45; font-weight: 600; } .largo .modelo, .relato .modelo { font-size: 17px; font-weight: 400; text-align: left; } .pts { font-size: 17px; line-height: 1.5; margin: 6px 0; text-align: left; } .card .big.fr { font-size: 26px; line-height: 1.35; }
+.relato .scr { flex: 1; min-height: 0; overflow-y: auto; } .relato textarea { width: 100%; box-sizing: border-box; min-height: 130px; margin: 8px 0; padding: 8px 10px; font-family: inherit; font-size: 18px; line-height: 1.45; border: 3px solid #6b3a2a; border-radius: 10px; background: #fff; color: #2a1a14; resize: vertical; user-select: text; -webkit-user-select: text; } .rev p { margin: 6px 0; }

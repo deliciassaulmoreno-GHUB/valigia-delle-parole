@@ -8,11 +8,11 @@ const HAB = { rec: null, stream: null, url: null, audio: null, playing: false, n
   free() { if (this.stream) this.stream.getTracks().forEach(t => t.stop()); this.stream = null; },                       // suelta el micrófono
   drop() { if (this.audio) { this.audio.pause(); this.audio = null; } this.playing = false; if (this.url) URL.revokeObjectURL(this.url); this.url = null; },
   stop() { this.n++; try { if (this.rec && this.rec.state !== 'inactive') { this.rec.onstop = null; this.rec.stop(); } } catch (e) { } this.rec = null; this.free(); this.drop(); G.music = G.music === 'silencio' ? null : G.music; },
-  async start(done) {
+  async start(done, ms = 12000) {
     this.drop(); hush(); const n = ++this.n; G.music = 'silencio';
     const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); if (n !== this.n) { st.getTracks().forEach(t => t.stop()); return; }
     this.stream = st; const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)), r = this.rec = new MediaRecorder(st, type ? { mimeType: type } : {}), parts = [];
-    r.ondataavailable = e => { if (e.data.size) parts.push(e.data); }; r.onstop = () => { this.free(); this.rec = null; if (n === this.n && parts.length) this.url = URL.createObjectURL(new Blob(parts, { type: r.mimeType })); done(); }; r.start(); setTimeout(() => { if (this.rec === r) this.end(); }, 12000);
+    r.ondataavailable = e => { if (e.data.size) parts.push(e.data); }; r.onstop = () => { this.free(); this.rec = null; if (n === this.n && parts.length) this.url = URL.createObjectURL(new Blob(parts, { type: r.mimeType })); done(); }; r.start(); setTimeout(() => { if (this.rec === r) this.end(); }, ms);
   },
   end() { if (this.rec && this.rec.state !== 'inactive') this.rec.stop(); },
   play() { return new Promise(res => { if (!this.url) return res(false); const a = this.audio = new Audio(this.url), fin = ok => { if (this.audio === a) this.playing = false; res(ok); }; this.playing = true; a.onended = () => fin(true); a.onerror = () => fin(false); a.onpause = () => fin(false); a.play().catch(() => fin(false)); }); },
@@ -40,6 +40,6 @@ async function speakList(list) {
   if (i) toast(`🎙 ${i} ${i === 1 ? 'frase dicha' : 'frases dichas'} en voz alta${good ? ` · ${good} bien` : ''}`);
 }
 async function speakMenu() {
-  const said = f => (S.hab[f.it] || {}).b || 0, F = shuffle(FRASI.filter(f => f.lvl <= S.level)).sort((a, b) => said(a) - said(b)), K = shuffle(knownList(e => isWord(e) && e.ex.length < 60)).map(e => ({ it: e.ex, es: e.exEs })).sort((a, b) => said(a) - said(b));
-  const i = await choose(['🧳 Frases para viajar', '📖 Frases de mis palabras'], { cls: 'wide' }); if (i >= 0) await speakList((i ? K : F).slice(0, 5));
+  const said = f => (S.hab[f.it] || {}).b || 0, F = shuffle(FRASES.filter(f => f.lvl <= S.level)).sort((a, b) => said(a) - said(b) || b.lvl - a.lvl), K = shuffle(knownList(e => isWord(e) && e.ex.length < 60)).map(e => ({ it: e.ex, es: e.exEs })).sort((a, b) => said(a) - said(b));
+  const i = await choose(['🧳 Frases para viajar y conversar', '📖 Frases de mis palabras'], { cls: 'wide' }); if (i >= 0) await speakList((i ? K : F).slice(0, 5));
 }
