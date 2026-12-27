@@ -42,7 +42,7 @@ async function ruoli() {
     if (!mine) { if (S.opts.voice) speak(it, { who: w }); await say([[w, it, es]]); continue; }
     const r = await vocePanel({ head: `${header}<div class="qp">Tu papel: ${esc(w)}</div><div class="hjp">${esc(it)}</div>`, model: it, note: 'Léelo como si lo dijeras tú.' }); if (r === 'x') return; n++;
   }
-  planNote('P'); save(); sfx('stamp'); toast(`🎭 Diálogo completo: ${n} intervenciones`);
+  logDay()[5]++; planNote('P'); save(); sfx('stamp'); toast(`🎭 Diálogo completo: ${n} intervenciones`);
 }
 
 // ---------- timbros de cada zona: se consiguen en un cartel, entendiendo lo que dice ----------

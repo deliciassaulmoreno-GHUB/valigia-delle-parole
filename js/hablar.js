@@ -40,7 +40,7 @@ async function speakList(list) {
       if (b === 'r0') { HAB.stop(); state = 'idle'; note = 'Sin prisa: escúchala despacio y repite por trozos.'; draw(); speak(f.it, { rate: .6 }); return; }
       return true;
     }, { open: a => { a.set('.hbody', view()); a.focus('hear'); if (S.opts.voice) speak(f.it); } });
-    HAB.stop(); hush(); if (r === 'x') break; const k = S.hab[f.it] || (S.hab[f.it] = { n: 0, b: 0 }); k.n++; if (r === 'r2') { k.b++; good++; sfx('ok'); } save();
+    HAB.stop(); hush(); if (r === 'x') break; const k = S.hab[f.it] || (S.hab[f.it] = { n: 0, b: 0 }); k.n++; logDay()[6]++; if (r === 'r2') { k.b++; good++; sfx('ok'); } save();
   }
   if (i) toast(`🎙 ${i} ${i === 1 ? 'frase dicha' : 'frases dichas'} en voz alta${good ? ` · ${good} bien` : ''}`);
 }

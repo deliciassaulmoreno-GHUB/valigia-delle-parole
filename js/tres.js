@@ -19,14 +19,16 @@ const TRES = (() => {
   const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
   const VS = HEAD + `
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU;
-uniform mat4 uVP; uniform vec4 uPos; uniform float uPart[6]; uniform float uT; uniform float uChar; uniform float uYaw;
+uniform mat4 uVP; uniform vec4 uPos; uniform float uPart[6]; uniform float uT; uniform float uChar; uniform float uYaw; uniform vec2 uLean; uniform vec4 uBend;
 out vec3 vW; out vec3 vL; out vec3 vN; out vec4 vC; out vec2 vU; flat out int vM; out float vD;
 void main(){
   vec3 p=aP, n=aN.xyz/127.; vM=int(aN.w); vC=aC; vU=aU*64.-8.;
   if(uChar>.5){
     int k=int(aC.a*255.+.5); float a=k<6?uPart[k]:0.; float y0=k>=4?.34:k>=2?.68:0.;
+    if(k>=2&&k<6){ float j=k>=4?.2:.55,e=uBend[k-2]*smoothstep(j+.06,j-.06,p.y),s=sin(e),c=cos(e); p.y-=j; p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c); n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c); p.y+=j; }
     if(k>=2){ float s=sin(a),c=cos(a); p.y-=y0; p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c); n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c); p.y+=y0; }
     else p.y+=a;
+    p.xz+=uLean*p.y;
     float s=sin(uYaw),c=cos(uYaw); p*=uPos.w; p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+uPos.xyz; n=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c); vC.a=1.;
   } else if(vM==1||vM==18){ float w=max(0.,p.y-(vM==18?0.:.7)); vec2 g=vec2(sin(uT*1.5+p.x*.7+p.z*.5),cos(uT*1.1+p.z*.8))*(vM==18?.12:.022)*w;
     if(vM==18){ vec2 d=p.xz-uPos.xz; float r=length(d); g+=d/max(r,.05)*smoothstep(.75,.1,r)*w*.9; } p.xz+=g; }
@@ -147,8 +149,8 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
     cvs = document.getElementById('screen3'); if (!cvs) return false;
     gl = cvs.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return false;
     cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cvs.classList.add('hidden'); });
-    cvs.addEventListener('webglcontextrestored', () => { lost = false; map = null; T = {}; F = {}; chars.clear(); size = [0, 0]; try { setup(); } catch (e) { fail(e); } });
-    cvs.addEventListener('pointerdown', e => { if (G.scene === 'map' && !modals.length) { drag = { x: e.clientX, y: e.clientY, a: 0, p: pitch, w: cvs.getBoundingClientRect().width }; try { cvs.setPointerCapture(e.pointerId); } catch (x) { } } });
+    cvs.addEventListener('webglcontextrestored', () => { lost = false; map = null; T = {}; F = {}; stage = stageKey = null; chars.clear(); size = [0, 0]; try { setup(); } catch (e) { fail(e); } });
+    cvs.addEventListener('pointerdown', e => { if (G.scene === 'map' && !G.stage && !modals.length) { drag = { x: e.clientX, y: e.clientY, a: 0, p: pitch, w: cvs.getBoundingClientRect().width }; try { cvs.setPointerCapture(e.pointerId); } catch (x) { } } });
     cvs.addEventListener('pointermove', e => { if (!drag) return; drag.a = -(e.clientX - drag.x) / drag.w * Math.PI; pitch = Math.max(-.34, Math.min(.5, drag.p + (e.clientY - drag.y) / drag.w * 1.6)); });
     ['pointerup', 'pointercancel'].forEach(k => cvs.addEventListener(k, () => { if (!drag) return; turns += Math.abs(drag.a) > .35 ? Math.sign(drag.a) * Math.max(1, Math.round(Math.abs(drag.a) / (Math.PI / 2))) : 0; if (Math.abs(pitch) < .06) pitch = 0; drag = null; }));
     setup(); return true;
@@ -214,12 +216,14 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
   // ---------- un fotograma ----------
   const yaw = new Map(), YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
   let cam = null, tilt = 0, occ = 0;
-  function people(t) {
+  // Cada figura recuerda hacia dónde mira, cuánto anda y cuánto corre: así arranca, frena y gira sin saltos
+  const paso = (key, to) => yaw.get(key) || (yaw.set(key, { a: to, v: 0, run: 0 }), yaw.get(key)), blend = (dt, k) => 1 - Math.exp(-dt * k);
+  function people(t, dt) {
     const m = G.map, out = [], add = (key, look, dir, x, z, walk, run, me) => {
-      const to = YAW[dir]; let a = yaw.get(key) ?? to, d = to - a; d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; a += d * .28; yaw.set(key, a);
-      const L = LOOKS[look] || LOOKS.player, s = walk === null ? 0 : Math.sin(walk), amp = run ? 1.05 : .62, bob = walk === null ? Math.sin(t * 2.2 + x * 3) * .006 : Math.abs(Math.cos(walk)) * (run ? .06 : .035);
+      const to = YAW[dir], q = paso(key, to), d = wrapA(to - q.a), go = walk !== null; q.a += d * blend(dt, 17); q.v += ((go ? 1 : 0) - q.v) * blend(dt, go ? 16 : 11); q.run += ((go && run ? 1 : 0) - q.run) * blend(dt, 9); if (go) q.ph = walk; const a = q.a;
+      const L = LOOKS[look] || LOOKS.player, ph = q.ph || 0, s = Math.sin(ph) * q.v, amp = .62 + q.run * .4, idle = Math.sin(t * 2.2 + x * 3) * .007 * (1 - q.v), bob = Math.abs(Math.cos(ph)) * (.034 + q.run * .03) * q.v + idle, codo = .12 + .2 * q.v + q.run * 1.05, rod = i => Math.max(0, Math.cos(ph) * i) * q.v * (.45 + q.run * .75);
       const tx = Math.floor(x), tz = Math.floor(z), deck = map.wet[tz] && map.wet[tz][tx] ? .06 : 0;
-      out.push({ mesh: charMesh(look), pos: [x, deck, z, (L.k || 1) * 1.02], yaw: a, part: [bob, bob * 1.25, s * amp, -s * amp, -s * amp, s * amp], me, who: true });
+      out.push({ mesh: charMesh(look), pos: [x, deck, z, (L.k || 1) * 1.02], yaw: a + Math.sin(ph) * q.v * .05, lean: [Math.max(-.12, Math.min(.12, d * .07)) * q.v, q.v * .03 + q.run * .15], bend: [-codo, -codo, rod(1), rod(-1)], part: [bob, bob * 1.25 + Math.abs(s) * .008, s * amp, -s * amp, -s * amp, s * amp], me, who: true });
     };
     m.npcs.forEach((n, i) => { const b = n.mv ? 1 - n.mv.p / 16 : 0; add(mapId + (n.id || i), n.look, n.dir, n.x + .5 - (n.mv ? n.mv.dx * b : 0), n.y + .55 - (n.mv ? n.mv.dy * b : 0), n.mv ? (n.mv.p / 16 + n.steps) * Math.PI : null); });
     if (G.door && G.door.k) out.push({ mesh: charMesh('#puerta'), pos: [G.door.x + .5, 0, G.door.y + .94, Math.max(.05, G.door.k)], yaw: 0, part: [0, 0, 0, 0, 0, 0] });
@@ -227,9 +231,9 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
     add('yo', S.look, S.dir, x + .5, z + .55, w, G.mv && G.mv.run, true); return out;
   }
   // ---------- cámara: vueltas de 90° y arrastre con el dedo ----------
-  let rot = 0, turns = 0, pitch = 0, drag = null;
+  let rot = 0, turns = 0, pitch = 0, drag = null, stage = null, stageKey = null, scam = null, clock = 0;
   const RING = ['up', 'left', 'down', 'right'], wrapA = a => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-  const turn = n => { if (!on() || G.scene !== 'map') return; turns += n; sfx('sel'); };
+  const turn = n => { if (!on() || G.scene !== 'map' || G.stage) return; turns += n; sfx('sel'); };
   // lo que se pulsa es «hacia arriba en la pantalla»: se traduce a la dirección del mapa
   const dir = d => d && on() && !lost && turns ? RING[((RING.indexOf(d) + turns) % 4 + 4) % 4] : d;
   function calm(now) { // calidad según lo que aguante el dispositivo
@@ -238,20 +242,32 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
   function draw() {
     if (lost) return false;
     if (mapId !== G.mapId || !map) { build(G.mapId); cam = null; yaw.clear(); }
-    const now = performance.now(), t = now / 1000; calm(now);
-    rot += (turns * Math.PI / 2 + (drag ? drag.a : 0) - rot) * (drag ? .5 : .16); if (!drag && Math.abs(turns * Math.PI / 2 - rot) < .002) rot = turns * Math.PI / 2;
-    const folk = people(t), me = folk[folk.length - 1], cl = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)), sr = Math.sin(rot), cr = Math.cos(rot), side = sr * sr;
+    const now = performance.now(), t = now / 1000, dt = Math.min(.1, Math.max(.001, t - clock)); clock = t; calm(now);
+    rot += (turns * Math.PI / 2 + (drag ? drag.a : 0) - rot) * blend(dt, drag ? 40 : 10.5); if (!drag && Math.abs(turns * Math.PI / 2 - rot) < .002) rot = turns * Math.PI / 2;
+    const folk = people(t, dt), me = folk[folk.length - 1], cl = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)), sr = Math.sin(rot), cr = Math.cos(rot), side = sr * sr;
     // cerca de un monumento alto la cámara se inclina para que se vea entero
     let want = 0; for (const [a, b, z1, top, max = 1.5] of map.tall) { const dx = Math.max(0, a - me.pos[0], me.pos[0] - b), dz = me.pos[2] - z1; if (dz > -.6 && dz < 9) want = Math.max(want, Math.min(max, (top - 2.6) / 3) * Math.max(0, 1 - dx / 5) * (dz < 5 ? 1 : (9 - dz) / 4)); } want *= Math.max(0, cr);
     const mx = 6 - side * 1.4, tx = cl(me.pos[0] - sr * .35, mx, map.w - mx), tz = cl(me.pos[2] - cr * .35, 5 + side, map.h - 4.2 - side * 1.8);
-    if (!cam || Math.hypot(tx - cam[0], tz - cam[1]) > 6) { cam = [tx, tz]; tilt = want; } else cam = [cam[0] + (tx - cam[0]) * .2, cam[1] + (tz - cam[1]) * .2]; tilt += (want - tilt) * .05;
+    if (!cam || Math.hypot(tx - cam[0], tz - cam[1]) > 6) { cam = [tx, tz]; tilt = want; } else { const k = blend(dt, 11); cam = [cam[0] + (tx - cam[0]) * k, cam[1] + (tz - cam[1]) * k]; } tilt += (want - tilt) * blend(dt, 3);
     const D = 23.5 + tilt * 2.5, pit = Math.max(.34, Math.min(1.35, .82 - tilt * .27 + pitch)), ay = .5 + tilt * 1.3, cp = Math.cos(pit), eye = [cam[0] + D * cp * sr, D * Math.sin(pit) + ay, cam[1] + D * cp * cr];
     // ¿hay algo entre la cámara y el personaje? solo entonces se abre un hueco para verlo
     const o = [me.pos[0], .75, me.pos[2]], d = [cp * sr, Math.sin(pit), cp * cr]; let hid = false;
     for (const [x0, x1, z0, z1, top] of map.hide) { let a = .25, b = 9; for (const [p, v, lo, hi] of [[o[0], d[0], x0, x1], [o[1], d[1], 0, top * .8], [o[2], d[2], z0, z1]]) { if (Math.abs(v) < 1e-5) { if (p < lo || p > hi) b = -1; continue; } const u = (lo - p) / v, w = (hi - p) / v; a = Math.max(a, Math.min(u, w)); b = Math.min(b, Math.max(u, w)); } if (a < b) { hid = true; break; } }
-    occ += ((hid ? 1 : 0) - occ) * .14;
+    occ += ((hid ? 1 : 0) - occ) * blend(dt, 9);
     render(map, { eye, tgt: [cam[0], ay, cam[1]], fov: .465, near: 4, far: 74, focus: [cam[0] - sr * 2, cam[1] - cr * 2], folk, me, occ, high: tilt * .16, low: 0, marks: true, t }); return true;
   }
+  // un escenario aparte (duelo, andén, vagón, interior, portada): lo describe js/scene3.js
+  function drawStage(def) {
+    if (lost) return false;
+    const now = performance.now(), t = now / 1000, dt = Math.min(.1, Math.max(.001, t - clock)); clock = t; calm(now);
+    if (stageKey !== def.key || !stage) { dropW(stage); stage = null; const text = MODELOS.atlas(), [m, parts] = def.build(text), wet = wetGrid(m); stage = world(m, wet, text, parts || MODELOS.scene(m, def.key, wet, text)); stageKey = def.key; scam = null; }
+    const v = def.view(t), k = scam && !v.cut ? blend(dt, 4.4) : 1; scam = scam || { eye: v.eye, tgt: v.tgt }; for (const p of ['eye', 'tgt']) scam[p] = scam[p].map((a, i) => a + (v[p][i] - a) * k);
+    const folk = v.folk.map(c => { const go = c.walk !== undefined && c.walk !== null, w = c.walk || 0, s = go ? Math.sin(w) : 0, bob = c.still ? 0 : go ? Math.abs(Math.cos(w)) * .035 : Math.sin(t * 2.2 + c.x * 3) * .008, arm = c.arm || 0, leg = c.sit ? -1.35 : 0, thing = c.look[0] === '#', kn = i => c.sit ? 1.2 : go ? Math.max(0, Math.cos(w) * i) * .5 : 0;
+      return { mesh: charMesh(c.look), pos: [c.x, c.y || 0, c.z, (c.k || 1) * (thing ? 1 : (LOOKS[c.look] || {}).k || 1)], yaw: c.yaw || 0, lean: c.lean || null, bend: thing ? null : [-.2 - arm * .1, -.2 - arm * .1, kn(1), kn(-1)], part: [bob, bob * 1.4, s * .62 - arm, -s * .62 - arm, -s * .62 + leg, s * .62 + leg] }; });
+    const sh = v.shake || 0, eye = scam.eye.map((a, i) => a + Math.sin(t * (41 + i * 9)) * sh);
+    render(stage, { eye, tgt: scam.tgt, fov: v.fov || .5, near: v.near || 1, far: v.far || 90, focus: v.focus || [scam.tgt[0], scam.tgt[2]], folk, me: null, occ: 0, high: v.high || 0, low: v.low === undefined ? .3 : v.low, fog: v.fog, fogR: v.fogR, light: v.light, extra: v.extra, signs: v.signs, all: true, t }); return true;
+  }
+  const L0 = [0, 0], B0 = [0, 0, 0, 0];
   function render(w, v) {
     const { eye, folk, t } = v, fc = v.focus, r = cvs.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const W3 = Math.max(240, Math.round(Math.min(1500, r.width * dpr) * q)), H3 = Math.round(W3 * 2 / 3); targets(W3, H3);
@@ -263,7 +279,7 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
     const inside = ({ box: b }) => planes.every(p => p[0] * (p[0] > 0 ? b[3] : b[0]) + p[1] * (p[1] > 0 ? b[4] : b[1]) + p[2] * (p[2] > 0 ? b[5] : b[2]) + p[3] > 0);
     const vis = w.chunks.filter(inside), visS = w.chunks.filter(({ box: b }) => b[3] > fc[0] - 17 && b[0] < fc[0] + 15 && b[5] > fc[1] - 16 && b[2] < fc[1] + 16);
 
-    const crowd = (u, list) => { gl.uniform1f(u.uChar, 1); for (const c of list) { gl.uniform4fv(u.uPos, c.pos); gl.uniform1f(u.uYaw, c.yaw); gl.uniform1fv(u.uPart, c.part); gl.bindVertexArray(c.mesh.vao); gl.drawElements(gl.TRIANGLES, c.mesh.n, c.mesh.type, 0); } };
+    const crowd = (u, list) => { gl.uniform1f(u.uChar, 1); for (const c of list) { gl.uniform4fv(u.uPos, c.pos); gl.uniform1f(u.uYaw, c.yaw); gl.uniform1fv(u.uPart, c.part); gl.uniform2fv(u.uLean, c.lean || L0); gl.uniform4fv(u.uBend, c.bend || B0); gl.bindVertexArray(c.mesh.vao); gl.drawElements(gl.TRIANGLES, c.mesh.n, c.mesh.type, 0); } };
     const ground = (u, list) => { gl.uniform1f(u.uT, t); gl.uniform1f(u.uChar, 0); gl.uniform4f(u.uPos, px, 0, pz, 1); for (const c of list) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n, c.type, 0); } };
     const near = folk.filter(c => c.mesh && (v.all || Math.abs(c.pos[0] - fc[0]) < 19 && Math.abs(c.pos[2] - fc[1]) < 19));
     gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
@@ -292,8 +308,10 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
   }
   function marks(VPm, t, signs) {
     const m = G.map, list = [], add = (x, y, z, k) => list.push([x, y + Math.sin(t * 3.8) * .06, z, '!…★▣'.indexOf(k)]);
+    if (signs) signs.forEach(s => add(...s)); else {
     m.npcs.forEach(n => { const k = markOf(n); if (k) { const b = n.mv ? 1 - n.mv.p / 16 : 0; add(n.x + .5 - (n.mv ? n.mv.dx * b : 0), 1.95, n.y + .5 - (n.mv ? n.mv.dy * b : 0), k); } });
     const tb = TIMBRI[G.mapId]; if (tb && !S.timbri[G.mapId]) { const k = Object.keys(m.signs).find(k => m.signs[k] === tb[0]); if (k) { const [x, y] = k.split(',').map(Number); add(x + .5, 1.6, y + .5, '▣'); } }
+    }
     if (!list.length) return; gl.disable(gl.DEPTH_TEST); gl.useProgram(P.bb.p); const u = P.bb.u; gl.uniformMatrix4fv(u.uVP, false, VPm); gl.uniform1i(u.uA, 0); gl.bindTexture(gl.TEXTURE_2D, T.marks); gl.bindVertexArray(quad);
     for (const [x, y, z, i] of list) { gl.uniform4f(u.uB, x, y, z, .036); gl.uniform4f(u.uUV, i / 4, 0, 1 / 4, 1.5 * 72 / 64); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.enable(gl.DEPTH_TEST);
   }
@@ -312,15 +330,16 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
     if (!o.length) return; gl.useProgram(P.pts.p); gl.uniformMatrix4fv(P.pts.u.uVP, false, VPm); gl.uniform1f(P.pts.u.uS, H3 / (2 * Math.tan(v.fov / 2))); gl.bindVertexArray(T.pv); gl.bindBuffer(gl.ARRAY_BUFFER, T.pb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o), gl.DYNAMIC_DRAW); gl.drawArrays(gl.POINTS, 0, o.length / 8);
   }
 
-  const on = () => !!(S && S.opts && S.opts.v3d) && !dead;
-  // Dibuja el mapa en 3D; si algo va mal, se vuelve a la vista de siempre sin parar el juego
-  function map3D() {
+  const on = () => !!(S && S.opts ? S.opts.v3d : G.scene === 'title' && G.cover) && !dead;
+  // Dibuja en 3D lo que toque; si algo va mal, se vuelve a la vista de siempre sin parar el juego
+  function show(def) {
     if (!on()) { hide(); return false; }
-    try { if (!gl && !init()) throw new Error('3D: sin WebGL2'); cvs.classList.toggle('hidden', lost); document.body.classList.toggle('v3d', !lost); return draw(); } catch (e) { fail(e); hide(); return false; }
+    try { if (!gl && !init()) throw new Error('3D: sin WebGL2'); cvs.classList.toggle('hidden', lost); document.body.classList.toggle('v3d', !def && G.scene === 'map' && !lost); document.body.classList.toggle('b3d', G.scene === 'battle' && !lost); return def ? drawStage(def) : draw(); } catch (e) { fail(e); hide(); return false; }
   }
-  function hide() { if (cvs && !cvs.classList.contains('hidden')) cvs.classList.add('hidden'); document.body.classList.remove('v3d'); }
-  const clear = () => { if (gl && !lost) { dropMap(); mapId = null; } turns = rot = pitch = 0; hide(); };
-  return { map3D, turn, dir, look: () => [turns, rot, pitch], hide, on, clear, stats: () => ({ q, size, chunks: map && map.chunks.length, tris: map && map.chunks.reduce((n, c) => n + c.n / 3, 0), dead, lost }), retry: () => { dead = false; } };
+  const map3D = () => show(on() && G.stage ? SCENE3.stage(G.stage) : null), battle3D = () => show(on() && SCENE3.battle(G.battle)), trip3D = () => show(on() && SCENE3.trip(G.trip)), title3D = () => show(on() && SCENE3.title(G.cover));
+  function hide() { if (cvs && !cvs.classList.contains('hidden')) cvs.classList.add('hidden'); document.body.classList.remove('v3d', 'b3d'); }
+  const clear = () => { if (gl && !lost) { dropMap(); dropW(stage); stage = stageKey = null; mapId = null; } turns = rot = pitch = 0; hide(); };
+  return { map3D, battle3D, trip3D, title3D, turn, dir, look: () => [turns, rot, pitch], hide, on, clear, stats: () => ({ q, size, chunks: map && map.chunks.length, tris: map && map.chunks.reduce((n, c) => n + c.n / 3, 0), dead, lost, stage: stageKey }), retry: () => { dead = false; } };
 })();
 document.addEventListener('keydown', e => { if ((e.code === 'KeyQ' || e.code === 'KeyE') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !inField(e) && !modals.length) TRES.turn(e.code === 'KeyQ' ? -1 : 1); });
 document.querySelectorAll('.giro').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!modals.length) TRES.turn(+b.dataset.g); }));

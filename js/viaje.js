@@ -20,23 +20,47 @@ function annuncio(dest) {
 async function prendiTreno() {
   const here = cityOf(S.map), L = Object.keys(CIUDADES).filter(c => c !== here), i = await choose([...L.map(c => `${cityOpen(c) ? '🚆' : '🔒'} ${CIUDADES[c].name}`), '👋 Todavía no'], { prompt: ['Altavoz', 'Dove desidera andare?', '¿Adónde desea ir?'] });
   if (i < 0 || i >= L.length) return false; const c = L[i], C = CIUDADES[c]; if (!cityOpen(c)) { await say(lockMsg(C.zonas[0])); return false; }
-  await say([canHear() ? '📢 Atención al anuncio: escucha bien la hora, la vía y el retraso.' : '📢 Fíjate en el anuncio.']); const A = annuncio(C.st);
-  for (let t = 0; t < 3; t++) { const r = await askQ({ ...A.q, opts: A.q.opts }, { full: true }); if (r.ok) break; if (t < 2) await say([['Altavoz', A.it, A.es]]); }
-  await viaggio(c, A.bin); return true;
+  if (S.flags.ride_treno) { const q = await choose(['🚆 Con calma', '⏩ Viaje rápido', 'Cancelar'], { prompt: [`¿Cómo quieres viajar a ${C.name}?`] }); if (q === 1) { await fadeTo(1); await arriva(c); return true; } if (q !== 0) return false; }
+  await viaggio(c); return true;
+}
+// Comida de estación, para coleccionar: tres por ciudad
+const PASTI = {
+  roma: [['un supplì', 'croqueta de arroz con mozzarella dentro'], ['un maritozzo con la panna', 'bollo relleno de nata'], ['la pizza bianca con la mortadella', 'pan plano con mortadela']],
+  firenze: [['una schiacciata toscana', 'pan plano con aceite, relleno de embutido'], ['un panino col lampredotto', 'bocadillo de callos, el clásico de Florencia'], ['i cantucci', 'galletas secas de almendra']],
+  venezia: [['un tramezzino', 'sándwich triangular de pan blanco, muy relleno'], ['il baccalà mantecato', 'crema de bacalao sobre polenta'], ['un bussolà di Burano', 'rosco de mantequilla de Burano']],
+};
+const pausa = ms => new Promise(res => { const m = { key: k => { if (k === 'a' || k === 'b') end(); } }, id = setTimeout(end, ms); function end() { clearTimeout(id); popModal(m); res(); } pushModal(m); });   // se salta con una tecla
+// En la vista 3D el transporte de ciudad se ve: andén y túnel, calle o canal
+async function metro3D(to) {
+  const kind = to === 'burano' || S.map === 'burano' ? 'barco' : SCENE3.MEZZO[cityOf(to)], from = S.map, z = ZONAS[to].name;
+  if (kind !== 'barco') { await fadeTo(1); const st = G.stage = { k: 'anden', kind, t0: G.t, arr: 0 }; await fadeTo(0); await pausa(500); st.arr = G.t; sfx('sel'); await pausa(3100); }
+  await fadeTo(1); G.stage = null; G.trip = { kind, t0: G.t, seat: 0, to, from, name: z }; G.scene = 'trip'; await fadeTo(0); await pausa(kind === 'barco' ? 2600 : 1600); await say([['Altavoz', `Prossima fermata: ${z}.`, `Próxima parada: ${z}.`]]);
+  await fadeTo(1); loadMap(to, ...MAPS[to].arrive); await fadeTo(0);
 }
 const CHIACCHIERE = {
   firenze: [['Una passeggera', 'Si sieda dalla parte del finestrino: tra poco si vede l’Umbria.', 'Siéntese al lado de la ventanilla: dentro de poco se ve Umbría.'], ['Il controllore', 'Biglietti, prego! Ah, bella valigia. Non se ne fanno più così.', '¡Billetes, por favor! Ah, bonita maleta. Ya no se hacen así.'], ['Un passeggero', 'Io scendo ad Arezzo. Se passa di lì, assaggi la bistecca!', 'Yo me bajo en Arezzo. Si pasa por allí, ¡pruebe el chuletón!']],
   venezia: [['Una passeggera', 'Guardi fuori: tra poco il treno cammina sull’acqua. È il ponte della Libertà.', 'Mire fuera: dentro de poco el tren camina sobre el agua. Es el puente de la Libertad.'], ['Il controllore', 'A Venezia non si scende di corsa: dopo la porta c’è il canale!', 'En Venecia no se baja corriendo: ¡después de la puerta está el canal!'], ['Un passeggero', 'Ci vado per lavoro, ma ogni volta mi si ferma il cuore.', 'Voy por trabajo, pero cada vez se me para el corazón.']],
   roma: [['Una passeggera', 'Torno a casa dopo tre mesi. Mi manca perfino il traffico!', 'Vuelvo a casa después de tres meses. ¡Echo de menos hasta el tráfico!'], ['Il controllore', 'Siamo in ritardo di dodici minuti. Praticamente in anticipo.', 'Llevamos doce minutos de retraso. Prácticamente, vamos adelantados.'], ['Un passeggero', 'Guardi, l’acquedotto! Vuol dire che siamo quasi arrivati.', '¡Mire, el acueducto! Quiere decir que ya casi hemos llegado.']],
 };
-async function viaggio(c, bin) {
-  const C = CIUDADES[c]; sfx('door'); await fadeTo(1); G.train = { t0: G.t, back: Object.keys(CIUDADES).indexOf(c) < Object.keys(CIUDADES).indexOf(cityOf(S.map)), sea: c === 'venezia' || cityOf(S.map) === 'venezia' }; G.scene = 'train'; await fadeTo(0);
-  toast(`🚆 Binario ${bin} · In viaggio verso <b>${C.name}</b>`, 3000); await sleep(1400); await say([pick(CHIACCHIERE[c] || CHIACCHIERE.firenze)]); let seen = 0;
+async function viaggio(c) {
+  const C = CIUDADES[c], here = cityOf(S.map), E = (it, es) => ['La bigliettaia', it, es], ask = E('Preferisce il finestrino o il corridoio?', '¿Prefiere ventanilla o pasillo?'), seat = await choose(['Il finestrino, grazie. <small>ventanilla</small>', 'Il corridoio, grazie. <small>pasillo</small>'], { prompt: ask, cancel: false, cls: 'wide' });
+  const food = PASTI[here].find(p => !S.pasti[p[0]]) || pick(PASTI[here]); if (await choose(['Sì, uno per favore.', 'No, grazie.'], { prompt: ['Il barista della stazione', `Qualcosa per il viaggio? Oggi c’è ${food[0]}.`, `¿Algo para el viaje? Hoy hay ${food[1]}.`], cls: 'wide' }) === 0) {
+    const first = !S.pasti[food[0]]; S.pasti[food[0]] = 1; S.hp = maxHP(); sfx('heal'); await info('card', `<div class="ctitle">${first ? '¡Nueva comida de viaje para tu colección!' : 'Buen provecho'}</div><div class="big">🥪 ${esc(food[0])} ${spkBtn(food[0])}</div><div class="mean">${esc(food[1])}</div><div class="small">Recuperas toda tu energía · Colección: ${Object.keys(S.pasti).length} de ${Object.values(PASTI).flat().length}</div>`);
+  }
+  const A = annuncio(C.st); let st = null; if (TRES.on()) { await fadeTo(1); G.stage = st = { k: 'anden', kind: 'treno', bin: A.bin, t0: G.t, arr: 0 }; await fadeTo(0); }
+  await say([canHear() ? '📢 Atención al anuncio: escucha bien la hora, la vía y el retraso.' : '📢 Fíjate en el anuncio.']);
+  for (;;) { const r = await askQ(A.q, { full: false }); S.stats[r.ok ? 'ok' : 'ko']++; if (r.ok) { gain(5); break; } await say([['Altavoz', A.it, A.es]]); }     // hasta que se entiende
+  if (st && G.stage === st) { st.arr = G.t; sfx('sel'); await sleep(3300); }
+  const Z = Object.keys(CIUDADES); sfx('door'); await fadeTo(1); G.stage = null; G.trip = { kind: 'treno', t0: G.t, seat, to: c, from: here, name: C.name, back: Z.indexOf(c) < Z.indexOf(here), sea: c === 'venezia' || here === 'venezia' }; G.scene = 'trip'; await fadeTo(0);
+  toast(`🚆 Binario ${A.bin} · In viaggio verso <b>${C.name}</b>`, 3000); await sleep(1800); await say([pick(CHIACCHIERE[c] || CHIACCHIERE.firenze)]); let seen = 0;
   for (;;) {
     const i = await choose(['🪟 Mirar por la ventanilla', '🔁 Repasar durante el viaje', `📍 Llegar a ${C.name}`], { prompt: [seen ? 'El tren sigue su camino.' : '¿Qué haces durante el viaje?'], cancel: false });
-    if (i === 0) { seen++; await sleep(4200); } else if (i === 1) { seen++; if (dueList().length) await review(); else if (knownList().length >= 4) await round(weakFirst(knownList()).slice(0, 6).map(e => makeQ(e)), { title: 'En el tren' }); else await say(['Aún no hay nada que repasar.']); } else break;
+    if (i === 0) { seen++; await pausa(6000); } else if (i === 1) { seen++; if (dueList().length) await review(); else if (knownList().length >= 4) await round(weakFirst(knownList()).slice(0, 6).map(e => makeQ(e)), { title: 'En el tren' }); else await say(['Aún no hay nada que repasar.']); } else break;
   }
-  await fadeTo(1); G.train = null; const [z, x, y] = C.llega; loadMap(z, x, y, 'down'); await fadeTo(0);
+  S.flags.ride_treno = 1; gain(5); await say([['Altavoz', `Siamo in arrivo a ${C.st}. Si prega di non dimenticare i bagagli.`, `Estamos llegando a ${C.st}. Por favor, no olviden su equipaje.`]]); await fadeTo(1); await arriva(c);
+}
+async function arriva(c) {
+  const [z, x, y] = CIUDADES[c].llega; loadMap(z, x, y, 'down'); await fadeTo(0);
   if (!S.flags['llega_' + c]) { S.flags['llega_' + c] = 1; save(); if (c === 'firenze') await say(['La maleta de Lucia cruje al bajar al andén. En una esquina aparece una pegatina borrosa: <b>FIRENZE, 1963</b>.', `🧭 ${cap1(objective().txt)}`]); if (c === 'venezia') await say(['Fuera de la estación no hay calle: hay agua. En la maleta de Lucia asoma otra pegatina: <b>VENEZIA, 1966</b>.', `🧭 ${cap1(objective().txt)}`]); }
 }
 const cap1 = s => s[0].toUpperCase() + s.slice(1);
@@ -67,7 +91,7 @@ function laguna(t) {
   const w = 520; for (let x = -Math.floor(t * .02 % w); x < W; x += w) ctx.drawImage(TREN.laguna, x, 0);
 }
 function drawTrain() {
-  const T = G.train, t = G.t - T.t0; if (!TREN.cielo) { const P = new Px(W, H); paintSky(P, 0, 84, 'sky', 4); TREN.cielo = P.canvas(); } ctx.save(); if (T.back) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  const T = G.trip, t = G.t - T.t0; if (!TREN.cielo) { const P = new Px(W, H); paintSky(P, 0, 84, 'sky', 4); TREN.cielo = P.canvas(); } ctx.save(); if (T.back) { ctx.translate(W, 0); ctx.scale(-1, 1); }
   ctx.drawImage(TREN.cielo, 0, 0); const scroll = (k, v) => { const c = capa(k), w = c.width; let x = -Math.floor((t * v) % (w * 2)); for (let i = 0; x < W; i++, x += w) if (x + w > 0) { if (i & 1) { ctx.save(); ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(c, 0, 0); ctx.restore(); } else ctx.drawImage(c, x, 0); } };
   if (T.sea) laguna(t); else { scroll('lejos', .008); scroll('medio', .03); scroll('cerca', .11); }
   ctx.fillStyle = '#7d6f63'; ctx.fillRect(0, 100, W, 8); ctx.fillStyle = '#4c4038'; for (let x = -Math.floor(t * .2 % 8); x < W; x += 8) ctx.fillRect(x, 102, 4, 4); ctx.fillStyle = '#d9d4cc'; ctx.fillRect(0, 101, W, 1); ctx.fillStyle = T.sea ? '#409aa0' : '#6b8f45'; ctx.fillRect(0, 108, W, H - 108); if (T.sea) { ctx.fillStyle = '#b8a890'; for (let x = -Math.floor(t * .2 % 40); x < W; x += 40) ctx.fillRect(x, 108, 9, 14); ctx.fillStyle = '#2c7884'; for (let x = -Math.floor(t * .2 % 40); x < W; x += 40) ctx.fillRect(x, 122, 9, 2); } ctx.fillStyle = T.sea ? '#a4e0d4' : '#84aa55'; for (let i = 0; i < 26; i++) { const y = 110 + i * 7 % 50, x = ((i * 53 - t * (.2 + (y - 108) * .004)) % (W + 20) + W + 20) % (W + 20) - 10; ctx.fillRect(Math.floor(x), y, 7, 1); }

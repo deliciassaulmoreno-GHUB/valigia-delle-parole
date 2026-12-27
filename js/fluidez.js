@@ -73,7 +73,7 @@ async function vocePanel({ head, model, ms, blur = '', note: nota }) {
 }
 async function sayFrase(f, o = {}) {
   const r = await vocePanel({ head: frHead(f, o), model: f.it }); if (r === 'x') return { flee: true };
-  const k = S.hab[f.it] || (S.hab[f.it] = { n: 0, b: 0 }); k.n++; if (r === 'r2') k.b++; if (r !== 'r0') sfx('ok'); return { ok: r === 'r2', soft: r === 'r1' };
+  const k = S.hab[f.it] || (S.hab[f.it] = { n: 0, b: 0 }); k.n++; logDay()[6]++; if (r === 'r2') k.b++; if (r !== 'r0') sfx('ok'); return { ok: r === 'r2', soft: r === 'r1' };
 }
 
 // ---------- 3. Frases con repaso espaciado ----------
@@ -97,7 +97,7 @@ async function conversa(D) {
     await say([[D.who, t.it, t.es]]); const f = FR[t.id], r = await askFrase(f, MODO[i], { prompt: 'Te toca responder', header: `<div class="prog">${esc(D.title)} · ${k + 1} de ${D.turns.length}<div class="pbar"><i style="width:${k / D.turns.length * 100}%"></i></div></div>` }); if (r.flee) { save(); return; }
     n++; S.stats[r.ok ? 'ok' : 'ko']++; if (r.ok) ok++; else { miss.push(f); if (!S.fr[f.id]) S.fr[f.id] = { m: 0, ok: 0, ko: 1, due: 0 }; }       // lo que no sale pasa al repaso de frases
   }
-  S.conv[D.id] = st | 1 << i; planNote('P'); save(); sfx('stamp');
+  S.conv[D.id] = st | 1 << i; logDay()[5]++; planNote('P'); save(); sfx('stamp');
   await info('card', `<div class="ctitle">${esc(D.title)}</div><div class="big">${ok === n ? '🌟' : '👏'} ${ok}/${n}</div><div class="mean">${i < 2 ? 'Prueba ahora ' + (i ? 'a decirla en voz alta' : 'sin opciones') + ': es lo que más ayuda a soltarse.' : 'Conversación completa en voz alta.'}</div>${miss.length ? `<div class="miss">${miss.map(f => `<div><b>${esc(f.it)}</b><small>${esc(f.es)}</small></div>`).join('')}</div><div class="small">Estas frases volverán en el repaso.</div>` : ''}`);
 }
 async function conversaciones() {

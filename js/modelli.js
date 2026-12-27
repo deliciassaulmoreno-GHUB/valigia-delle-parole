@@ -178,5 +178,6 @@ const MODELOS = (() => {
     return { chunks: Object.values(zones), foot, fx, tall, hide };
   }
   const door = () => { const m = new Malla(); m.cb(0, 0, 0, .98, 1.08, .08, 'wood:1', 3, .02); m.cb(0, 0, .02, .8, .98, .08, '15121c', 0, .01); m.cb(0, 0, .04, .74, .1, .08, 'glow:3', 5, .01); return m; };
-  return { scene, person, thing: door, Malla, atlas };
+  // '#nombre': la puerta que se abre o una pieza de js/scene3.js (animales, trenes, paisaje)
+  return { scene, person, thing: n => n === 'puerta' ? door() : SCENE3.thing(n), Malla, atlas, TREE, types: Object.keys(EDIFICI).filter(k => typeof EDIFICI[k] === 'function' && k !== 'tetto') };
 })();

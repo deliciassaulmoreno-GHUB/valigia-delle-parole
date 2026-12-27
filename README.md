@@ -22,8 +22,10 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 
 - **De A1 a C2**: 1137 entradas de vocabulario (artículo, género, plural, ejemplo y notas de falsos amigos y consonantes dobles) y 97 fichas de gramática. A1 y A2 están en Roma; de B1 a C2, en Florencia y Venecia. B1 y B2 tienen cuatro bloques cada uno; C1 y C2, dos. No es el temario completo.
 - Nueve zonas, veinte misiones, nueve retos, 17 escenas, 32 lecturas y escuchas, y encuentros con animales ladrones de palabras.
-- Trenes: anuncio de estación para entender (hora, vía, retraso) y viaje con ventanilla o repaso. Florencia se abre con las pegatinas de Roma y Venecia con las de Florencia; desde B1, las dos.
-- Prueba de nivel prudente (10 de 12 para subir) y examen de cada nivel.
+- Trenes: elegir asiento, comida de estación para coleccionar (nueve), anuncio para entender (hora, vía, retraso) y viaje con ventanilla o repaso; después del primero, también viaje rápido. Florencia se abre con las pegatinas de Roma y Venecia con las de Florencia; desde B1, las dos.
+- **Combates**: cada animal enseña una palabra nueva y pregunta por las de la zona, las flojas y las pendientes; tres aciertos seguidos golpean doble. Para retar al maestro de una zona hay que haber recordado (★★) hasta diez de sus palabras. Al perder se vuelve a la última pensione, sin perder nada.
+- **Experiencia y rangos**, ficha del personaje y **Mi progreso**: memoria real a más de un día, cobertura del nivel, partes del examen, constancia y qué hacer ahora.
+- Prueba de nivel prudente (10 de 12 para subir) y examen de cada nivel por partes (80 % en total y 60 % en cada una), con un mínimo de pegatinas para presentarse.
 - **Un anno in Italia**: historia en doce capítulos (seis de B1 y seis de B2) con lectura larga, preguntas, conversación, gramática, relato propio y cuatro decisiones que cambian escenas y el final. Se puede dejar a medias y releer. Está en las librerías y en Practicar.
 - **Hoy te toca**: plan diario según el ritmo y la fecha de examen que se elijan.
 - **Simulacro** de A1 a C2 (Mi nivel): escucha, lectura y estructuras con tiempo, una sola escucha y nota por partes; se puede dejar a medias. Las preguntas son propias y se repiten entre simulacros: no es un examen oficial. Lo escrito y lo oral los valora quien se examina.
@@ -33,7 +35,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 - Repaso con intervalos crecientes por palabra, palabras que se resisten y respuestas escritas (en A1, solo como extra).
 - **Hablar y conversar**: 135 frases hechas con repaso espaciado, 16 conversaciones de B1 y B2 (eligiendo, escribiendo o hablando), 12 relatos para hablar o escribir sin guion y dictado. El juego compara lo escrito con un modelo y otras formas válidas; no corrige textos libres ni evalúa la pronunciación.
 - Hablar en voz alta: modelo, grabación, comparación y autovaloración. Fallar nunca quita lo aprendido.
-- **Vista 3D (beta)**: se enciende en Menú → Opciones. Las nueve zonas en tres dimensiones, con cámara que gira (Q y E, botones ⟲ ⟳ o arrastrando). Los duelos, los trenes y la portada siguen en dos dimensiones. Si el dispositivo no puede con ella, el juego vuelve solo a la vista de siempre.
+- **Vista 3D (beta)**: se enciende en el menú. Las nueve zonas con cámara que gira (Q y E, botones ⟲ ⟳ o arrastrando), once interiores por los que se anda, combates, andenes, viajes en metro, tranvía, vaporetto y tren, y portada. Si el dispositivo no puede con ella, el juego vuelve solo a la vista de siempre.
 
 ## Voz y privacidad
 
@@ -50,8 +52,9 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 | `js/frasi.js`, `dialoghi.js`, `fluidez.js`; `historia4.js` | Frases, conversaciones y relatos, y cómo se practican; más textos y quién enseña los temas nuevos |
 | `js/anno.js`, `capitoli.js` | La historia por capítulos: textos y funcionamiento |
 | `js/ascolti.js`, `esame.js`, `piano.js` | Escuchas y matices; simulacro; plan diario, papeles y timbros |
-| `js/viaje.js` | Trenes |
-| `js/tres.js`, `modelli.js`, `edifici.js` | Vista 3D: motor (WebGL2, sin librerías), mallas y gente, edificios y objetos |
+| `js/progreso.js` | Experiencia, rangos, ficha, misiones y «Mi progreso» |
+| `js/viaje.js` | Trenes y transporte de ciudad |
+| `js/tres.js`, `modelli.js`, `edifici.js`, `scene3.js` | Vista 3D: motor (WebGL2, sin librerías), mallas y gente, edificios y objetos, y escenas (combates, interiores, viajes, portada) |
 | `js/pixel.js`, `personajes.js`, `escenario.js`, `bichos.js` | Dibujo |
 | `js/motor.js`, `mundo.js`, `practica.js`, `repaso.js`, `hablar.js`, `voz.js`, `banda.js`, `guardado.js`, `menu.js` | Motor |
 

@@ -49,7 +49,7 @@ async function capitolo(C) {
     else if (s.k === 'R') { const i = await choose(['🗣 Contar lo mío', '⏭ Ahora no'], { prompt: [`<b>${esc(s.title)}</b><br>Te toca contar algo tuyo, hablando o por escrito.`], cls: 'wide' }); if (i === 0) await racconta(s); }
     if (!go) { save(); toast('📖 Capítulo guardado: seguirás por aquí.'); return false; } st.i = k + 1; save();
   }
-  const first = !st.fin; st.fin = (st.fin || 0) + 1; save(); sfx('stamp'); const nx = ANNO[ANNO.indexOf(C) + 1];
+  const first = !st.fin; st.fin = (st.fin || 0) + 1; if (first) gain(60); save(); sfx('stamp'); const nx = ANNO[ANNO.indexOf(C) + 1];
   await info('card', `<div class="ctitle">${esc(C.title)}</div><div class="big">${st.ok === st.n ? '🌟' : '👏'} ${st.ok}/${st.n}</div><div class="mean">Capítulo terminado.</div><div class="small">Las frases que has dicho volverán en «Frases para hablar».</div>${nx ? `<div class="note">Sigue en ${nx.mese}: <b>${esc(nx.title)}</b></div>` : `<div class="note">${first ? 'Has pasado un año entero en Italia. Si repites el año y decides otra cosa, cambian escenas y el final.' : 'Fine.'}</div>`}`);
   return true;
 }

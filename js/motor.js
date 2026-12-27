@@ -170,8 +170,8 @@ fit();
 let lastT = performance.now();
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(50, now - lastT); lastT = now; G.t += dt; pollPad(); guardFrame(() => drawScene(dt)); octx.drawImage(cv, 0, 0, W * K, H * K); }
 function drawScene(dt) {
-  if (G.scene !== 'map') TRES.hide();
-  if (G.scene === 'map' && G.map) { updateMap(dt); if (TRES.map3D()) return; drawMap(); } else if (G.scene === 'battle' && G.battle) drawBattle(); else if (G.scene === 'train' && G.train) drawTrain(); else if (G.scene === 'title') drawTitle();
+  const s = G.scene;                                       // cada escena, en 3D si está encendido y, si no, la de siempre
+  if (s === 'map' && G.map) { updateMap(dt); if (!TRES.map3D()) drawMap(); } else if (s === 'battle' && G.battle) { if (!TRES.battle3D()) drawBattle(); } else if (s === 'trip' && G.trip) { if (!TRES.trip3D()) drawTrain(); } else if (s === 'title') { if (!TRES.title3D()) drawTitle(); } else TRES.hide();
   if (G.flash) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   if (G.wipe > 0) { ctx.fillStyle = '#000'; const w = Math.round(W * G.wipe); for (let y = 0, i = 0; y < H; y += 8, i++) ctx.fillRect(i & 1 ? W - w : 0, y, w, 8); }
   if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, W, H); }

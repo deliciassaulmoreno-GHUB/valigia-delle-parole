@@ -4,14 +4,14 @@
 // ============================================================
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const free = (id, x, y) => { const m = MAPS[id], r = m && m.tiles[y]; return !!r && WALK.includes(r[x] || '#') && !m.npcs.some(n => n.x === x && n.y === y); };
-const hasSticker = id => S.adhesivos.includes(id), maxHP = () => 6 + 2 * S.adhesivos.length;
+const hasSticker = id => S.adhesivos.includes(id), maxHP = () => Math.min(20, 6 + 2 * S.adhesivos.length + Object.keys(S.timbri).length);
 // A Roma se entra entera desde A2 y a Florencia y Venecia desde B1; por debajo, cada pegatina abre la zona siguiente
 const isOpen = id => { const i = ORDEN.indexOf(id); return i <= 0 || S.level >= CIUDADES[cityOf(id)].lvl || hasSticker(ORDEN[i - 1]); };
 function loadMap(id, x, y, dir) {
   MAPS[id].npcs.forEach(homeNPC);
   if (!free(id, x, y)) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]]) if (free(id, x + a, y + b)) { x += a; y += b; break; }
   G.mapId = id; G.map = MAPS[id]; S.map = id; S.x = x; S.y = y; if (dir) S.dir = dir;
-  G.mv = null; G.fx = []; G.door = null; G.going = false; G.turn = 0; G.bump = 0; G.scene = 'map';
+  G.mv = null; G.fx = []; G.door = null; G.going = false; G.turn = 0; G.bump = 0; G.scene = 'map'; G.stage = G.trip = null;
   const z = ZONAS[id], b = $('#banner'); b.innerHTML = `<div class="bit">${z.name}</div><div class="small">${z.es}</div>`; b.classList.remove('hidden'); b.style.animation = 'none'; void b.offsetHeight; b.style.animation = '';
   clearTimeout(G.bannerT); G.bannerT = setTimeout(() => b.classList.add('hidden'), 2600); save();
 }
@@ -54,10 +54,15 @@ function updateMap(dt) {
   G.bump = 0; G.going = true; G.mv = { dx, dy, p: Math.min(rest, 8), run: !!held.run }; if (tileAt(nx, ny) === ',') G.fx.push({ k: 'grass', x: nx, y: ny, t: 0, ms: 330 });
 }
 const lockMsg = id => { const p = ORDEN[ORDEN.indexOf(id) - 1]; return [`Este camino lleva a <b>${ZONAS[id].name}</b>. Primero consigue la pegatina de <b>${ZONAS[p].name}</b>: ${objective(p).txt}`]; };
-async function openDoor(x, y) { G.door = { x, y, k: 0, open: true }; sfx('door'); await sleep(230); try { await doorEvent(G.map.doors[x + ',' + y]); } finally { if (G.door) G.door.open = false; } }
+// En la vista 3D se entra: la sala se recorre andando y se habla con quien atiende
+async function openDoor(x, y) {
+  const d = G.map.doors[x + ',' + y]; G.door = { x, y, k: 0, open: true }; sfx('door'); await sleep(230); const room = TRES.on() ? SCENE3.inside(d) : null;
+  try { if (room) { await fadeTo(1, 180); room.t0 = G.t; G.stage = room; await fadeTo(0, 180); await SCENE3.roomWalk(room, () => doorEvent(d)); } else await doorEvent(d); }
+  finally { if (G.door) G.door.open = false; if (room && G.stage === room) { await fadeTo(1, 180); G.stage = null; await fadeTo(0, 180); } }
+}
 function onStep() {
   const ex = exitAt(S.x, S.y); if (ex) return runScript(() => goMap(ex.to, ex.tx, ex.ty));
-  if (tileAt(S.x, S.y) === ',' && knownList().length >= 4 && (G.calm = (G.calm || 0) + 1) > 5 && Math.random() < .13) { G.calm = 0; runScript(wildBattle); }
+  if (tileAt(S.x, S.y) === ',' && Math.random() < .12) runScript(wildBattle);
 }
 function mapPress(k) {
   if (G.mv) return;
@@ -104,7 +109,9 @@ const temasOf = n => (n.t || []).filter(Boolean).sort((a, b) => TEMA_LVL[a] - TE
 // Lo que enseña cada persona: primero lo más cercano al nivel del jugador, sin adelantar lo de niveles superiores salvo que no sepa otra cosa
 const teachable = n => { const T = temasOf(n), U = T.filter(t => TEMA_LVL[t] <= S.level), L = U.length ? U.reverse() : T.slice(0, 1); return L.flatMap(t => ALL.filter(e => e.tema === t && !S.known[e.id])); };
 const zoneTemas = id => new Set(ZONAS[id].npcs.flatMap(n => n.t || []).filter(Boolean)), zoneKnown = id => { const T = zoneTemas(id); return knownList(e => T.has(e.tema)); };
-const NEED_WORDS = 20, bossReady = id => !hasSticker(id) && questDone(RETOS[id].need) && zoneKnown(id).length >= NEED_WORDS;
+// Lo aprendido de una zona, contando solo lo cercano al nivel de quien juega: ★★ quiere decir recordado pasado un tiempo
+const zoneStudy = id => { const T = zoneTemas(id), L = S.level, pool = ALL.filter(e => T.has(e.tema) && e.lvl <= L + 1 && e.lvl >= L - 1); return { have: pool.filter(e => mastery(e.id) >= 2).length, need: Math.min(10, Math.ceil(pool.length * .5)) }; };
+const studied = id => { const s = zoneStudy(id); return s.have >= s.need; }, bossReady = id => !hasSticker(id) && questDone(RETOS[id].need) && studied(id);
 const markOf = n => questFor(n) ? '!' : n.boss && bossReady(G.mapId) ? '★' : teachable(n).some(e => !hasSticker(G.mapId) || e.lvl === S.level) ? '…' : '';
 const nameOfNPC = id => { for (const z of ORDEN) { const n = MAPS[z].npcs.find(x => x.id === id); if (n) return [n, z]; } return []; };
 function where(n, z) {
@@ -115,7 +122,7 @@ function objective(z = S.map) {
   if (hasSticker(z)) { const nx = ORDEN.find(id => !hasSticker(id)); if (!nx || QUESTS.some(q => q.after && questOn(q) && !questDone(q.id))) return despues(); if (nx !== z) return isOpen(nx) ? { ...objective(nx), txt: `ve a <b>${ZONAS[nx].name}</b> (${cityOf(nx) === cityOf(S.map) ? nx === 'burano' ? 'en vaporetto' : 'andando o en transporte' : 'en tren, desde la estación'}): ${objective(nx).txt}` } : objective(nx); }
   const R = RETOS[z], q = QUESTS.find(x => x.id === R.need), s = questStep(q);
   if (s) { const [n, nz] = nameOfNPC(s.at); return { n, txt: `${q.es}. Habla con <b>${n.name}</b> (${where(n, nz)}).` }; }
-  const k = zoneKnown(z).length; if (k < NEED_WORDS) { const n = MAPS[z].npcs.find(x => teachable(x).length) || MAPS[z].npcs[0]; return { n, txt: `aprende ${NEED_WORDS - k} palabras más de esta zona. Prueba con <b>${n.name}</b> (${where(n, z)}).` }; }
+  const st = zoneStudy(z); if (st.have < st.need) { const n = MAPS[z].npcs.find(x => teachable(x).some(e => e.lvl <= S.level + 1)), T = zoneTemas(z), few = knownList(e => T.has(e.tema)).length < st.need * 1.5; return n && few ? { n, txt: `aprende palabras de esta zona. Prueba con <b>${n.name}</b> (${where(n, z)}).` } : { txt: `lleva a ★★ <b>${st.need}</b> entradas de ${ZONAS[z].name}; tienes <b>${st.have}</b>. Suben al repasarlas pasados unos minutos: menú → Practicar.` }; }
   const [n, nz] = nameOfNPC(R.npc); return { n, txt: `reta a <b>${n.name}</b> (${where(n, nz)}) para ganar la pegatina.` };
 }
 // Con todas las pegatinas: la misión que quede, quien enseñe algo de tu nivel o el examen
@@ -128,9 +135,9 @@ function despues() {
 async function questTalk(q, n) {
   const i = S.quests[q.id] || 0, s = q.steps[i]; if (!i) { sfx('learn'); toast(`📜 Nueva misión: <b>${q.title}</b>`); }
   await say(s.l);
-  if (s.q) for (let t = 0; t < 3; t++) { const r = await askQ({ prompt: '¿Lo has entendido?', big: s.q.q, opts: s.q.o, explain: s.q.why }, { full: false }); if (r.ok) break; await say(s.l); }       // si falla, vuelve a oírlo: no se pierde nada
+  if (s.q) for (let t = 0; t < 3; t++) { const r = await askQ({ prompt: '¿Lo has entendido?', big: s.q.q, opts: s.q.o, explain: s.q.why }, { full: false }); S.stats[r.ok ? 'ok' : 'ko']++; if (r.ok) { gain(t ? 3 : 8); break; } await say(s.l); }       // si falla, vuelve a oírlo: no se pierde nada
   S.quests[q.id] = i + 1; save();
-  if (questDone(q.id)) { sfx('stamp'); toast(`✅ Misión completada: <b>${q.title}</b>`, 3500); if (G.mapId && RETOS[G.mapId].need === q.id && !hasSticker(G.mapId)) await say([`¡Misión cumplida! Ahora ${objective().txt}`]); }
+  if (questDone(q.id)) { gain(25); sfx('stamp'); toast(`✅ Misión completada: <b>${q.title}</b>`, 3500); if (G.mapId && RETOS[G.mapId].need === q.id && !hasSticker(G.mapId)) await say([`¡Misión cumplida! Ahora ${objective().txt}`]); }
   else { const [m, z] = nameOfNPC(q.steps[i + 1].at); toast(`📜 Ahora: habla con <b>${m.name}</b> (${where(m, z)})`, 4000); }
 }
 
@@ -141,7 +148,7 @@ async function talkNPC(n) {
   await say(n.hi[1] ? [[n.name, ...n.hi]] : [{ who: n.name, txt: esc(n.hi[0]) }]);
   for (;;) {
     const L = teachable(n), T = temasOf(n), mine = knownList(e => T.includes(e.tema)), opts = [], add = (t, f) => opts.push([t, f]);
-    if (n.boss && !hasSticker(G.mapId)) add('★ ¡Te reto!', () => boss(n));
+    if (n.boss && !hasSticker(G.mapId)) add('★ ¡Te reto!', () => boss(n)); if (n.boss && hasSticker(G.mapId)) add('⚔️ Combate de práctica <small>sin premio, con XP</small>', () => bossBattle(n, true));
     if (L.length) add(`📗 Aprender palabras <small>quedan ${L.length}</small>`, () => teach(L));
     if (n.drill) add(DRILLS[n.drill].btn, () => round(DRILLS[n.drill].make(6), { title: DRILLS[n.drill].title }));
     if (mine.length >= 4) add('💬 Charlar y repasar', () => round(weakFirst(mine).slice(0, 6).map(e => makeQ(e)), { title: n.name }));
@@ -157,7 +164,7 @@ async function doorEvent(id) {
   if (id === 'pensione') {
     await say([['La padrona', 'Benvenuto! Una camera tranquilla e un buon caffè?', '¡Te doy la bienvenida! ¿Una habitación tranquila y un buen café?']]);
     const i = await choose(['😴 Descansar', '🔁 Repasar en la habitación', '👋 Salir']); if (i === 1) return review(); if (i !== 0) return;
-    await fadeTo(1); S.hp = maxHP(); S.home = S.map; save(); sfx('heal'); await sleep(700); await fadeTo(0); toast('💛 Energía al máximo');
+    await fadeTo(1); S.hp = maxHP(); S.home = { map: S.map, x: S.x, y: S.y }; save(); sfx('heal'); await sleep(700); await fadeTo(0); await say([['La padrona', 'Riposi bene! La sua camera è sempre pronta.', '¡Descanse bien! Su habitación está siempre lista.'], '💛 Has recuperado toda tu energía y se ha guardado la partida.']);
   } else if (id === 'metro') return metro(); else if (id === 'stazione') return stazione();
   else if (scene) { if (await runEscena(id)) return; }
   else if (id === 'libreria') { await say([['Il libraio', 'Benvenuti! Cerca qualcosa da leggere?', '¡Bienvenidos! ¿Busca algo para leer?']]); const i = await choose([`📖 Un anno in Italia <small>una historia por capítulos</small>`, '📚 Postales y lecturas cortas'], { cls: 'wide' }); if (i === 0) await annoMenu(); else if (i === 1) await textos(); }
@@ -167,7 +174,7 @@ async function doorEvent(id) {
 }
 async function metro() {
   const Z = CIUDADES[cityOf(S.map)].zonas, L = Z.map(id => (isOpen(id) ? '🚏 ' : '🔒 ') + ZONAS[id].name + (id === S.map ? ' (aquí)' : '')); const i = await choose([...L, '🚆 Estación: a otra ciudad', '👋 Salir'], { prompt: ['Prossima fermata…', 'Próxima parada…'] });
-  if (i === Z.length) return prendiTreno(); if (i < 0 || i > Z.length || Z[i] === S.map) return; const id = Z[i]; if (!isOpen(id)) return say(lockMsg(id)); await goMap(id, ...MAPS[id].arrive);
+  if (i === Z.length) return prendiTreno(); if (i < 0 || i > Z.length || Z[i] === S.map) return; const id = Z[i]; if (!isOpen(id)) return say(lockMsg(id)); return TRES.on() ? metro3D(id) : goMap(id, ...MAPS[id].arrive);
 }
 // Escena con respuestas: se repite cada paso hasta dar con la frase buena, y luego se pueden decir en voz alta
 async function runEscena(id) {
@@ -182,36 +189,54 @@ async function runEscena(id) {
 }
 
 // ---------- duelos ----------
-const hudFoe = () => { const b = G.battle; $('#bFoe').innerHTML = `<div class="hn">${esc(b.name)}</div><div class="hp">❤ <div class="bar"><i style="width:${b.hp / b.max * 100}%"></i></div></div>`; $('#bMe').innerHTML = `<div class="hn">${esc(S.name)}</div><div class="hp">⚡ <div class="bar me"><i style="width:${S.hp / maxHP() * 100}%"></i></div> ${S.hp}/${maxHP()}</div>`; };
+function hpBar(v, m) { const p = Math.max(0, v / m * 100), c = p > 50 ? '#3ac060' : p > 20 ? '#f2c12e' : '#e84a3a'; return `<div class="hp"><span>PS</span><div class="bar"><i style="width:${p}%;background:${c}"></i></div></div>`; }
+const hudFoe = () => { const b = G.battle; if (!b) return; $('#bFoe').innerHTML = `<div class="hn">${esc(b.name)}</div>${hpBar(b.hp, b.max)}`; $('#bMe').innerHTML = `<div class="hn">${esc(S.name)} <span class="hj">⚡ ${S.hp}/${maxHP()}</span></div>${hpBar(S.hp, maxHP())}`; };
 function drawBattle() {
   const b = G.battle, t = G.t; ctx.drawImage(backdrop(G.mapId), 0, 0); const inn = Math.max(0, 1 - (t - b.t0) / 500), hit = Math.max(0, 1 - (t - (b.hitT || -1e9)) / 350), hurt = Math.max(0, 1 - (t - (b.hurtT || -1e9)) / 350), sh = x => Math.round(Math.sin(t / 22) * 4 * x);
   if (!b.gone || t - b.goneT < 500) { ctx.globalAlpha = b.gone ? 1 - (t - b.goneT) / 500 : 1; if (!(hit && Math.floor(t / 60) & 1)) blit(ctx, b.s, 176 + Math.round(inn * 90) + sh(hit), 92 + (b.big ? 0 : Math.round(Math.sin(t / 420) * 1.4)), 1); ctx.globalAlpha = 1; }
   if (!(hurt && Math.floor(t / 60) & 1)) blit(ctx, charSprite(S.look, 'up', 0, 2), 58 - Math.round(inn * 90) + sh(hurt), 118);
 }
-async function duel(o) {
-  if (S.hp < 1) S.hp = maxHP(); sfx('enc'); for (let i = 0; i < 3; i++) { G.flash = 1; await sleep(60); G.flash = 0; await sleep(70); } await wipe(0, 1, 420);
-  const b = G.battle = { name: o.name, s: o.s, big: o.big, hp: o.hp, max: o.hp, t0: G.t + 200 }; G.scene = 'battle'; hudFoe(); $('#bhud').classList.remove('hidden'); G.wipe = 0; await sleep(650); let fled = false, i = 0; const next = o.next;
-  if (o.intro) await say(o.intro);
+function pickNewWord(z) {
+  const L = S.level, cand = ALL.filter(e => isWord(e) && !S.known[e.id] && e.lvl <= L + 1 && e.lvl >= L - 1), T = zoneTemas(z), reg = cand.filter(e => T.has(e.tema)), pool = reg.length ? reg : cand; if (!pool.length) return null;
+  const m = Math.min(...pool.map(e => e.lvl)); return pick(pool.filter(e => e.lvl <= m + (Math.random() < .1 ? 1 : 0)));
+}
+const weighted = (l, f) => { let r = Math.random() * l.reduce((a, e) => a + f(e), 0); for (const e of l) if ((r -= f(e)) <= 0) return e; return l[l.length - 1]; };
+// La recién enseñada va primero; después pesan más las de la zona, las flojas y las que toca repasar
+function pickEntry(b, last, count) {
+  if (!count && b.fresh) return b.fresh; const T = zoneTemas(b.zone), gram = knownList(e => !isWord(e) && (!b.gram || b.gram.includes(e.id))); let l = gram.length && Math.random() < (b.kind === 'wild' ? .2 : .5) ? gram : knownList(isWord);
+  if (!l.length) l = gram.length ? gram : VOCAB.slice(0, 5); if (l.length > 1) l = l.filter(e => e.id !== last); return weighted(l, e => (T.has(e.tema) ? 3 : 1) * (6 - mastery(e.id)) * (((S.known[e.id] || {}).due || 0) <= Date.now() ? 3 : 1));
+}
+async function battle(cfg) {
+  if (S.hp < 1) S.hp = maxHP(); sfx('enc'); for (let i = 0; i < 3; i++) { G.flash = 1; await sleep(80); G.flash = 0; await sleep(80); } await wipe(0, 1, 420);
+  const b = G.battle = { ...cfg, max: cfg.hp, t0: G.t, zone: G.mapId }; G.scene = 'battle'; wipe(1, 0, 320); $('#banner').classList.add('hidden'); hudFoe(); $('#bhud').classList.remove('hidden');
+  if (b.kind === 'wild') {
+    await say([[`${b.name} ha rubato una parola!`, `¡<b>${cap1(b.es)}</b> ha robado una palabra!`]]); if (!S.flags['seen_' + b.id]) { S.flags['seen_' + b.id] = 1; await say(['Los animales de la calle se llevan palabras sueltas y no las devuelven así como así: solo se calman si les respondes bien en italiano.']); }
+    const w = pickNewWord(b.zone); if (w) { await teachCard(w, `¡${cap1(b.es)} suelta una palabra nueva!`); learn(w.id); b.fresh = w; }
+  } else await say([...(b.intro ? [b.intro] : []), `¡<b>${esc(b.name)}</b> te desafía! Cada respuesta correcta es un golpe.`]);
+  let run = 0, last = null, n = 0;
   while (b.hp > 0 && S.hp > 0) {
-    const q = next(i++), r = await askAny(q, { flee: !o.boss }); if (r.flee) { fled = true; break; } if (q.entry) record(q.entry, r.ok, r.soft); else S.stats[r.ok ? 'ok' : 'ko']++;
-    if (r.ok) { b.hitT = G.t; b.hp--; sfx('hit'); } else { b.hurtT = G.t; S.hp--; } hudFoe(); await sleep(420);
+    const e = pickEntry(b, last, n++); last = e.id; const r = await askQ(makeQ(e), {}); record(e, r.ok, r.soft);
+    if (r.ok) { b.combo = ++run >= 3; if (b.combo) toast('🔥 ¡Combo! Daño ×2'); b.hp = Math.max(0, b.hp - (b.combo ? 2 : 1)); b.hitT = G.t; sfx('hit'); } else { run = 0; b.combo = false; S.hp--; b.hurtT = G.t; } hudFoe(); await sleep(500);
   }
-  const win = !fled && b.hp <= 0; if (win) { S.stats.battles++; b.gone = true; b.goneT = G.t; await sleep(600); if (o.win) await say(o.win); }
-  else if (fled) await say(['Te alejas despacito…']); else await say(['Te has quedado sin energía. No pasa nada: <b>lo aprendido no se pierde</b>. Un café en la pensione y a seguir.']);
-  const after = win && o.after ? await o.after() : 0; await fadeTo(1); $('#bhud').classList.add('hidden'); G.battle = null; G.scene = 'map';
-  if (S.hp <= 0) { S.hp = maxHP(); const z = S.map, d = Object.entries(MAPS[z].doors).find(x => x[1] === 'pensione'), [x, y] = d[0].split(',').map(Number); loadMap(z, x, y + 1, 'down'); } save(); await fadeTo(0); return win;
+  const won = b.hp <= 0; if (won) { b.gone = true; b.goneT = G.t; await sleep(600); S.stats.battles++; const xp = b.kind === 'wild' ? 10 : 30; await say([b.kind === 'wild' ? `¡Has calmado a ${b.es}! Devuelve la palabra y se va. (+${xp} XP)`.replace(' a el ', ' al ') : `¡Has vencido a ${esc(b.name)}! (+${xp} XP)`]); gain(xp); }
+  else await say(['¡Te has quedado sin energía!', 'No pasa nada: <b>lo aprendido no se pierde</b>. Repasa en el diccionario las palabras falladas. Vuelves al último lugar donde descansaste.']);
+  await fadeTo(1); $('#bhud').classList.add('hidden'); G.battle = null; G.scene = 'map'; if (!won) { S.hp = maxHP(); loadMap(S.home.map, S.home.x, S.home.y, 'down'); } save(); await fadeTo(0); return won;
 }
-async function wildBattle() {
-  const k = pick(BICHOS_DE[cityOf(S.map)]), B = BICHOS[k], pool = weakFirst(knownList()).slice(0, 14), fresh = pick(ALL.filter(e => e.cat === 'word' && e.lvl <= S.level && !S.known[e.id] && zoneTemas(S.map).has(e.tema)).concat(null)), cap = B.it[0].toUpperCase() + B.it.slice(1);
-  let L = shuffle(pool); await duel({ name: cap, s: bichoS(k), hp: 3, intro: [[`${cap} ha rubato una parola!`, `¡${B.es[0].toUpperCase() + B.es.slice(1)} ha robado una palabra!`]], next: i => makeQ(L[i % L.length]), win: [fresh ? 'Se escapa… ¡y suelta la palabra que llevaba!' : '¡Se escapa corriendo!'], after: async () => { if (fresh) { await teachCard(fresh); learn(fresh.id); } } });
-}
+async function wildBattle() { const id = pick(BICHOS_DE[cityOf(S.map)]), B = BICHOS[id]; await battle({ kind: 'wild', id, name: cap1(B.it), es: B.es, s: bichoS(id), hp: 3 + (S.level >= 3 ? 1 : 0) }); }
 async function boss(n) {
-  const z = G.mapId, R = RETOS[z];
-  if (!bossReady(z)) { await say([[n.name, 'Non ancora…', 'Todavía no…'], `Para este reto necesitas acabar la misión <b>${QUESTS.find(q => q.id === R.need).title}</b> ${questDone(R.need) ? '✓' : ''} y saber ${NEED_WORDS} palabras de la zona (llevas ${zoneKnown(z).length}).`]); return; }
-  if (S.hp < maxHP() && S.hp < 5) toast('⚡ Tienes poca energía: puedes descansar antes en la pensione.', 3500);
-  const L = weakFirst(zoneKnown(z)).slice(0, 20), P = [...shuffle(L), ...shuffle(L)]; let w = false;
-  w = await duel({ boss: 1, big: 1, name: R.name, s: charSprite(R.look, 'down', 0, 2), hp: R.hp, intro: [[n.name, ...R.intro]], next: i => makeQ(P[i % P.length]), win: [[n.name, ...R.win]] }); if (!w) return 'fin';
-  S.adhesivos.push(z); S.hp = maxHP(); save(); sfx('stamp'); await withMusic('victoria', async () => { await info('card stk', `<div class="ctitle">¡Nueva pegatina para la maleta!</div><div class="stik big c${ORDEN.indexOf(z)}">${R.sticker}</div><div class="mean">La postal de Lucia recupera sus palabras.</div>`); await leerTexto(TEXTOS.find(t => t.card === z)); });
+  const z = G.mapId, R = RETOS[z], st = zoneStudy(z);
+  if (!questDone(R.need)) return say([[n.name, 'Non ancora…', 'Todavía no…'], `Antes, ayuda a la gente del barrio. Queda esta misión: <b>${QUESTS.find(q => q.id === R.need).title}</b>. Busca a quien tenga un <b>!</b> encima.`]);
+  if (st.have < st.need) return say([[n.name, 'Non ancora…', 'Todavía no…'], `Para este reto hay que llevar a ★★ al menos <b>${st.need}</b> entradas de esta zona; tienes <b>${st.have}</b>.`, 'Habla con la gente de aquí, usa Menú → Practicar y vuelve dentro de un rato: lo que se recuerda pasado un tiempo es lo que de verdad se sabe.']);
+  if (await choose(['¡Acepto!', 'Todavía no'], { prompt: [n.name, 'Accetti la sfida?', '¿Aceptas el desafío?'] }) !== 0) return say([[n.name, 'Torna quando vuoi.', 'Vuelve cuando quieras.']]);
+  return bossBattle(n, false);
+}
+async function bossBattle(n, practice) {
+  const z = G.mapId, R = RETOS[z], T = zoneTemas(z), gram = GRAMMAR.filter(g => T.has(g.tema) && g.lvl <= S.level), fresh = gram.filter(g => !S.known[g.id]).slice(0, 3);
+  if (fresh.length) { await say(['Antes de empezar, un repaso de la gramática que puede salir:']); for (const g of fresh) { await teachCard(g); learn(g.id); } }
+  if (S.hp < maxHP()) { S.hp = maxHP(); await say([[n.name, 'Prima, un caffè.', 'Primero, un café.'], '⚡ Recuperas toda tu energía.']); }
+  if (!await battle({ kind: 'master', name: R.name, look: R.look, s: charSprite(R.look, 'down', 0, 2), big: 1, hp: R.hp + (S.level >= 3 ? 1 : 0), gram: gram.map(g => g.id), intro: practice ? null : [n.name, ...R.intro] })) return 'fin';
+  await say([[n.name, ...R.win]]); if (practice) return 'fin';
+  S.adhesivos.push(z); S.hp = maxHP(); save(); sfx('stamp'); await withMusic('victoria', async () => { await info('card stk', `<div class="ctitle">¡Nueva pegatina para la maleta!</div><div class="stik big c${ORDEN.indexOf(z)}">${R.sticker}</div><div class="mean">La postal de Lucia recupera sus palabras.</div><div class="small">${S.adhesivos.length} de ${ORDEN.length} pegatinas · energía máxima: ${maxHP()}</div>`); await leerTexto(TEXTOS.find(t => t.card === z)); });
   const nx = ORDEN[ORDEN.indexOf(z) + 1]; await say([nx ? cityOf(nx) === cityOf(z) ? `Se abre <b>${ZONAS[nx].name}</b>. ${z === 'sanmarco' ? 'Es una isla: se va en vaporetto.' : 'Puedes ir andando o en transporte.'}` : `¡Tienes las tres pegatinas de ${CIUDADES[cityOf(z)].name}! La maleta de Lucia apunta ahora a <b>${CIUDADES[cityOf(nx)].name}</b>: coge el tren en la estación.` : '¡Tienes las tres pegatinas de Venecia y el último carrete de Lucia! Llévalo a <b>Trastevere</b>, a casa de la signora Carla: allí sigue su cuarto oscuro.']);
   if (nx === 'trastevere' && S.level < 2) await say(['En Trastevere se habla de nivel <b>A2</b>. En el menú, «Mi nivel» tiene un examen para pasar de nivel cuando quieras.']); if (nx === 'duomo' && S.level < 3) await say(['En Florencia se habla de nivel <b>B1</b> o más. Puedes ir ya, o pasar antes el examen de tu nivel.']); if (nx === 'rialto') await say(['💌 Y la carta de Lucia es para <b>Nonno Gino</b>, en Trastevere: puedes llevársela antes de ir a Venecia.']); return 'fin';
 }
