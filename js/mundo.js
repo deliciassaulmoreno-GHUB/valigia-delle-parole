@@ -1,0 +1,204 @@
+'use strict';
+// ============================================================
+//  MUNDO: caminar, gente, puertas, misiones y duelos
+// ============================================================
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const free = (id, x, y) => { const m = MAPS[id], r = m && m.tiles[y]; return !!r && WALK.includes(r[x] || '#') && !m.npcs.some(n => n.x === x && n.y === y); };
+const hasSticker = id => S.adhesivos.includes(id), maxHP = () => 6 + 2 * S.adhesivos.length;
+// Con A2 o más se entra en todas las zonas; empezando de cero, cada pegatina abre la siguiente
+const isOpen = id => { const i = ORDEN.indexOf(id); return i <= 0 || S.level >= 2 || hasSticker(ORDEN[i - 1]); };
+function loadMap(id, x, y, dir) {
+  MAPS[id].npcs.forEach(homeNPC);
+  if (!free(id, x, y)) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]]) if (free(id, x + a, y + b)) { x += a; y += b; break; }
+  G.mapId = id; G.map = MAPS[id]; S.map = id; S.x = x; S.y = y; if (dir) S.dir = dir;
+  G.mv = null; G.fx = []; G.door = null; G.going = false; G.turn = 0; G.bump = 0; G.scene = 'map';
+  const z = ZONAS[id], b = $('#banner'); b.innerHTML = `<div class="bit">${z.name}</div><div class="small">${z.es}</div>`; b.classList.remove('hidden'); b.style.animation = 'none'; void b.offsetHeight; b.style.animation = '';
+  clearTimeout(G.bannerT); G.bannerT = setTimeout(() => b.classList.add('hidden'), 2600); save();
+}
+const goMap = async (id, x, y, dir) => { await fadeTo(1); loadMap(id, x, y, dir); await fadeTo(0); };
+const tileAt = (x, y) => { const r = G.map.tiles[y]; return r ? r[x] : undefined; };
+const npcAt = (x, y) => G.map.npcs.find(n => (n.x === x && n.y === y) || (n.mv && n.x - n.mv.dx === x && n.y - n.mv.dy === y));
+const exitAt = (x, y) => G.map.exits.find(e => x >= e.x[0] && x <= e.x[1] && y >= e.y[0] && y <= e.y[1]);
+const blocked = (x, y) => { const t = tileAt(x, y); return t === undefined || !WALK.includes(t) || !!npcAt(x, y); };
+async function runScript(fn) { if (G.busy) return; G.busy = true; try { await fn(); save(); } catch (e) { rescue(e); } finally { G.busy = false; G.lock = true; } }
+const STEP_MS = 268, RUN_MS = 134, TURN_MS = 100, BUMP_MS = 536, STROLL = ['turista', 'bimbo', 'bimba', 'ragazzo'], LOOK_AROUND = ['nonna', 'nonno', 'signora', 'prete', 'studente'];
+function homeNPC(n) { if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; n.hd = n.dir; } n.x = n.hx; n.y = n.hy; n.dir = n.hd; n.mv = null; n.steps = 0; n.wait = 600 + Math.random() * 2600; }
+// Pasean a una casilla de su sitio y por terreno despejado, para no cerrar nunca el paso
+function canStroll(n, x, y) {
+  if (Math.abs(x - n.hx) > 1 || Math.abs(y - n.hy) > 1 || npcAt(x, y) || exitAt(x, y) || (x === S.x && y === S.y) || (G.mv && x === S.x + G.mv.dx && y === S.y + G.mv.dy)) return false;
+  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const t = tileAt(x + a, y + b); if (t === undefined || !WALK.includes(t)) return false; } return tileAt(x, y) !== ',';
+}
+function updateNPCs(dt) {
+  for (const n of G.map.npcs) {
+    if (n.mv) { n.mv.p += dt * 16 / STEP_MS; if (n.mv.p >= 16) { n.mv = null; n.steps++; } continue; }
+    if (G.busy || modals.length || !(STROLL.includes(n.look) || LOOK_AROUND.includes(n.look)) || (n.wait -= dt) > 0) continue;
+    n.wait = 700 + Math.random() * 2800; const d = pick(DIRK), [dx, dy] = DIRS[d]; n.dir = d;
+    if (STROLL.includes(n.look) && Math.random() < .6 && canStroll(n, n.x + dx, n.y + dy)) { n.x += dx; n.y += dy; n.mv = { dx, dy, p: 0 }; }
+  }
+}
+const stepFrame = (p, n) => p < 8 ? 1 + (n % 2) : 0;
+function updateMap(dt) {
+  updateNPCs(dt); G.fx = G.fx.filter(f => (f.t += dt) < f.ms); if (G.door) G.door.k = clamp(G.door.k + (G.door.open ? dt : -dt) / 200);
+  let rest = 0;
+  if (G.mv) { G.mv.p += dt * 16 / (G.mv.run ? RUN_MS : STEP_MS); if (G.mv.p < 16) return; rest = G.mv.p - 16; S.x += G.mv.dx; S.y += G.mv.dy; G.mv = null; G.stepN++; onStep(); }
+  if (G.busy || modals.length) { G.going = false; G.bump = 0; return; }
+  const d = DIRK.filter(k => held[k]).sort((a, b) => held[b] - held[a])[0];
+  if (G.lock) { if (!d) G.lock = false; G.going = false; return; }
+  if (!d) { G.going = false; G.bump = 0; G.turn = Math.max(0, G.turn - dt); return; }
+  if (d !== S.dir) { S.dir = d; G.bump = 0; if (!G.going) G.turn = TURN_MS; } if (G.turn > 0) { G.turn -= dt; return; }      // un toque corto solo gira
+  const [dx, dy] = DIRS[d], nx = S.x + dx, ny = S.y + dy, ex = exitAt(nx, ny);
+  if (ex && !isOpen(ex.to)) return runScript(() => say(lockMsg(ex.to)));
+  if (tileAt(nx, ny) === 'D') return runScript(() => openDoor(nx, ny));
+  if (blocked(nx, ny)) { if (!G.bump || G.bump >= BUMP_MS) { G.bump = 1; G.bumpN = (G.bumpN || 0) + 1; sfx('bump'); } else G.bump += dt; return; }
+  G.bump = 0; G.going = true; G.mv = { dx, dy, p: Math.min(rest, 8), run: !!held.run }; if (tileAt(nx, ny) === ',') G.fx.push({ k: 'grass', x: nx, y: ny, t: 0, ms: 330 });
+}
+const lockMsg = id => { const p = ORDEN[ORDEN.indexOf(id) - 1]; return [`Este camino lleva a <b>${ZONAS[id].name}</b>. Primero consigue la pegatina de <b>${ZONAS[p].name}</b>: ${objective(p).txt}`]; };
+async function openDoor(x, y) { G.door = { x, y, k: 0, open: true }; sfx('door'); await sleep(230); try { await doorEvent(G.map.doors[x + ',' + y]); } finally { if (G.door) G.door.open = false; } }
+function onStep() {
+  const ex = exitAt(S.x, S.y); if (ex) return runScript(() => goMap(ex.to, ex.tx, ex.ty));
+  if (tileAt(S.x, S.y) === ',' && knownList().length >= 4 && (G.calm = (G.calm || 0) + 1) > 5 && Math.random() < .13) { G.calm = 0; runScript(wildBattle); }
+}
+function mapPress(k) {
+  if (G.mv) return;
+  if (k === 'a') {
+    const [dx, dy] = DIRS[S.dir], x = S.x + dx, y = S.y + dy, key = x + ',' + y, n = npcAt(x, y), t = tileAt(x, y);
+    if (n) return runScript(() => talkNPC(n));
+    if (t === 'S' && G.map.signs[key]) return runScript(() => readSign(G.map.signs[key]));
+    if (t === 'D') return runScript(() => openDoor(x, y));
+  } else if (k === 'b' || k === 'start') runScript(mainMenu);
+}
+function playerFrame() { if (G.mv) return G.mv.run ? (G.mv.p < 10 ? 4 + (G.stepN % 2) : 3) : stepFrame(G.mv.p, G.stepN); if (G.bump) return G.bump < BUMP_MS / 2 ? 1 + (G.bumpN % 2) : 0; return G.turn > TURN_MS / 3 ? 1 : 0; }
+function drawReflection(o, m, t) {
+  const tx = Math.floor(o.x / 16), ty = Math.floor((o.y - 8) / 16) + 1, wet = (x, y) => (m.gnd[y] || [])[x] === '~'; if (!wet(tx, ty)) return;
+  const top = ty * 16 + 9, wob = [0, 1, 0, -1][Math.floor(t / 320) & 3]; ctx.save(); ctx.beginPath();
+  for (let x = tx - 1; x <= tx + 1; x++) for (let y = ty; y < ty + 3 && wet(x, y); y++) ctx.rect(x * 16, Math.max(top, y * 16), 16, 16 - Math.max(0, top - y * 16));
+  ctx.clip(); ctx.globalAlpha = .38; ctx.translate(0, 2 * o.y + 2); ctx.scale(1, -1); blit(ctx, o.s, o.x + wob, o.y); ctx.restore();
+}
+// Globo sobre la cabeza: ! misión, … algo nuevo que aprender, ★ reto
+const markS = k => pxSprite('mark_' + k, 13, 14, 6, 13, P => { P.ell(.5, -7, 5.5, 5, 'white', { k: 0, b: .45 }).poly([[-1, -3], [3, -3], [0, 0]], 'white', { l: .95 }); if (k === '!') P.rect(0, -10, 2, 4, 'red', .5).rect(0, -5, 2, 1, 'red', .5); else if (k === '★') P.poly([[1, -11], [2.4, -8.4], [5, -8], [3, -6], [3.6, -3.4], [1, -4.8], [-1.6, -3.4], [-1, -6], [-3, -8], [-.4, -8.4]], 'gold', { l: .55 }); else P.rect(-3, -7, 2, 2, 'blue', .4).rect(0, -7, 2, 2, 'blue', .4).rect(3, -7, 2, 2, 'blue', .4); });
+function drawMap() {
+  const m = G.map, art = getMapArt(G.mapId), mw = m.gnd[0].length, mh = m.gnd.length, q = Math.round, t = G.t; let px = S.x * 16, py = S.y * 16; if (G.mv) { px += G.mv.dx * G.mv.p; py += G.mv.dy * G.mv.p; }
+  const cx = q(clamp(px - 112, 0, mw * 16 - W)), cy = q(clamp(py - 72, 0, mh * 16 - H)), x0 = Math.floor(cx / 16), y0 = Math.floor(cy / 16);
+  ctx.drawImage(art.base, cx, cy, W, H, 0, 0, W, H); ctx.save(); ctx.translate(-cx, -cy);
+  const each = f => { for (let y = y0; y <= y0 + VH; y++) for (let x = x0; x <= x0 + VW; x++) if (m.gnd[y] && m.gnd[y][x]) f(x, y, m.gnd[y][x]); }, sway = [0, 1, 0, -1][Math.floor(t / 270) & 3];
+  each((x, y, c) => { if (c === '~') drawRipples(ctx, x * 16, y * 16, x, y, t); else if (sway) { const f = flowerPatch(m, G.mapId, x, y, sway); if (f) ctx.drawImage(f, x * 16, y * 16); } });
+  const list = art.objs.filter(o => o.x - o.s.ax < cx + W && o.x - o.s.ax + o.s.w > cx && o.y + 8 > cy && o.y - o.s.h < cy + H), marks = [];
+  m.npcs.forEach(n => { const b = n.mv ? 16 - n.mv.p : 0, nx = n.x * 16 - (n.mv ? n.mv.dx * b : 0), ny = n.y * 16 - (n.mv ? n.mv.dy * b : 0), k = markOf(n); list.push({ s: charSprite(n.look, n.dir, n.mv ? stepFrame(n.mv.p, n.steps) : 0), x: q(nx + 8), y: q(ny + 14), key: ny + 2, who: 1 }); if (k) marks.push([k, q(nx + 8), q(ny - 10 + Math.sin(t / 260) * 1.5)]); });
+  const me = { s: charSprite(S.look, S.dir, playerFrame()), x: q(px + 8), y: q(py + 14), key: py + 2, me: 1, who: 1 }; list.push(me); list.forEach(o => { if (o.who) drawReflection(o, m, t); }); if (G.door && G.door.k) list.push({ door: G.door, key: G.door.y * 16 + 9 });
+  const under = [[S.x, S.y]]; if (G.mv) under.push([S.x + G.mv.dx, S.y + G.mv.dy]); const wild = under.some(([x, y]) => tileAt(x, y) === ',');
+  list.sort((a, b) => a.key - b.key).forEach(o => {
+    if (o.door) return drawDoorway(ctx, o.door.x * 16, o.door.y * 16 + 13, o.door.k); blit(ctx, o.s, o.x, o.y);
+    if (o.me) under.forEach(([x, y]) => { if (tileAt(x, y) !== ',') return; const f = G.fx.find(f => f.x === x && f.y === y); if (f) drawRustle(ctx, x * 16, y * 16, f.t / f.ms); else blit(ctx, tallTop(), x * 16 + 8, y * 16 + 16); });
+  });
+  if (!wild) { ctx.globalAlpha = .35; blit(ctx, me.s, me.x, me.y); ctx.globalAlpha = 1; }                                       // silueta si queda detrás de algo
+  marks.forEach(([k, x, y]) => blit(ctx, markS(k), x, y)); ctx.restore();
+}
+
+// ---------- misiones ----------
+const questStep = q => { const i = S.quests[q.id] || 0; return i < q.steps.length ? q.steps[i] : null; }, questDone = id => { const q = QUESTS.find(x => x.id === id); return !q || (S.quests[id] || 0) >= q.steps.length; };
+const questFor = n => QUESTS.find(q => { const s = questStep(q); return s && s.at === n.id && q.map === G.mapId; });
+const temasOf = n => !n.t ? [] : (S.level >= 2 ? [n.t[1], n.t[0]] : [n.t[0], n.t[1]]).filter(Boolean);
+// Lo que enseña cada persona: primero lo del nivel del jugador; en A1 no se adelanta lo de A2 salvo donde todo es A2
+const teachable = n => { const T = temasOf(n), L = S.level < 2 && n.t && n.t[0] ? T.slice(0, 1) : T; return L.flatMap(t => ALL.filter(e => e.tema === t && !S.known[e.id])); };
+const zoneTemas = id => new Set(ZONAS[id].npcs.flatMap(n => n.t || []).filter(Boolean)), zoneKnown = id => { const T = zoneTemas(id); return knownList(e => T.has(e.tema)); };
+const NEED_WORDS = 20, bossReady = id => !hasSticker(id) && questDone(RETOS[id].need) && zoneKnown(id).length >= NEED_WORDS;
+const markOf = n => questFor(n) ? '!' : n.boss && bossReady(G.mapId) ? '★' : !hasSticker(G.mapId) && teachable(n).length ? '…' : '';
+const nameOfNPC = id => { for (const z of ORDEN) { const n = MAPS[z].npcs.find(x => x.id === id); if (n) return [n, z]; } return []; };
+function where(n, z) {
+  if (z !== S.map) return `en ${ZONAS[z].name}`; const dx = n.x - S.x, dy = n.y - S.y, v = Math.abs(dy) > 2 ? (dy < 0 ? 'arriba' : 'abajo') : '', h = Math.abs(dx) > 2 ? (dx < 0 ? 'a la izquierda' : 'a la derecha') : ''; return [v, h].filter(Boolean).join(' y ') || 'aquí al lado';
+}
+// Qué hacer ahora en una zona: misión → aprender → reto
+function objective(z = S.map) {
+  if (hasSticker(z)) { const nx = ORDEN.find(id => !hasSticker(id)); if (!nx) return { txt: 'has reunido las tres pegatinas de Roma. Repasa, practica y prepara tu examen de nivel.' }; if (nx !== z) return isOpen(nx) ? { ...objective(nx), txt: `ve a <b>${ZONAS[nx].name}</b> (por el metro o andando): ${objective(nx).txt}` } : objective(nx); }
+  const R = RETOS[z], q = QUESTS.find(x => x.id === R.need), s = questStep(q);
+  if (s) { const [n, nz] = nameOfNPC(s.at); return { n, txt: `${q.es}. Habla con <b>${n.name}</b> (${where(n, nz)}).` }; }
+  const k = zoneKnown(z).length; if (k < NEED_WORDS) { const n = MAPS[z].npcs.find(x => teachable(x).length) || MAPS[z].npcs[0]; return { n, txt: `aprende ${NEED_WORDS - k} palabras más de esta zona. Prueba con <b>${n.name}</b> (${where(n, z)}).` }; }
+  const [n, nz] = nameOfNPC(R.npc); return { n, txt: `reta a <b>${n.name}</b> (${where(n, nz)}) para ganar la pegatina.` };
+}
+async function questTalk(q, n) {
+  const i = S.quests[q.id] || 0, s = q.steps[i]; if (!i) { sfx('learn'); toast(`📜 Nueva misión: <b>${q.title}</b>`); }
+  await say(s.l);
+  if (s.q) for (let t = 0; t < 3; t++) { const r = await askQ({ prompt: '¿Lo has entendido?', big: s.q.q, opts: s.q.o, explain: s.q.why }, { full: false }); if (r.ok) break; await say(s.l); }       // si falla, vuelve a oírlo: no se pierde nada
+  S.quests[q.id] = i + 1; save();
+  if (questDone(q.id)) { sfx('stamp'); toast(`✅ Misión completada: <b>${q.title}</b>`, 3500); if (G.mapId && RETOS[G.mapId].need === q.id && !hasSticker(G.mapId)) await say([`¡Misión cumplida! Ahora ${objective().txt}`]); }
+  else { const [m, z] = nameOfNPC(q.steps[i + 1].at); toast(`📜 Ahora: habla con <b>${m.name}</b> (${where(m, z)})`, 4000); }
+}
+
+// ---------- la gente ----------
+async function talkNPC(n) {
+  n.dir = OPP[S.dir]; const q = questFor(n); if (q) return questTalk(q, n);
+  await say(n.hi[1] ? [[n.name, ...n.hi]] : [{ who: n.name, txt: esc(n.hi[0]) }]);
+  for (;;) {
+    const L = teachable(n), T = temasOf(n), mine = knownList(e => T.includes(e.tema)), opts = [], add = (t, f) => opts.push([t, f]);
+    if (n.boss && !hasSticker(G.mapId)) add('★ ¡Te reto!', () => boss(n));
+    if (L.length) add(`📗 Aprender palabras <small>quedan ${L.length}</small>`, () => teach(L));
+    if (n.drill) add(DRILLS[n.drill].btn, () => round(DRILLS[n.drill].make(6), { title: DRILLS[n.drill].title }));
+    if (mine.length >= 4) add('💬 Charlar y repasar', () => round(weakFirst(mine).slice(0, 6).map(e => makeQ(e)), { title: n.name }));
+    if (mine.length >= 4) add('🎙 Practicar en voz alta', () => speakList(shuffle(mine.filter(e => e.ex && e.ex.length < 60)).slice(0, 3).map(e => ({ it: e.ex, es: e.exEs }))));
+    if (!opts.length) return; add('👋 Ciao!');
+    const i = await choose(opts.map(o => o[0]), { cls: 'wide' }); if (i < 0 || !opts[i][1]) return; if (await opts[i][1]() === 'fin') return; save();
+  }
+}
+async function readSign(id) { await say([CARTELES[id]]); if (id === 'trevi' && !S.flags.trevi) { S.flags.trevi = 1; sfx('heal'); toast('🪙 Has lanzado una moneda: volverás a Roma.'); } }
+async function doorEvent(id) {
+  const scene = ESCENAS[id];
+  if (id === 'pensione') {
+    await say([['La padrona', 'Benvenuto! Una camera tranquilla e un buon caffè?', '¡Te doy la bienvenida! ¿Una habitación tranquila y un buen café?']]);
+    const i = await choose(['😴 Descansar', '🔁 Repasar en la habitación', '👋 Salir']); if (i === 1) return review(); if (i !== 0) return;
+    await fadeTo(1); S.hp = maxHP(); S.home = S.map; save(); sfx('heal'); await sleep(700); await fadeTo(0); toast('💛 Energía al máximo');
+  } else if (id === 'metro') return metro(); else if (id === 'stazione') return italia();
+  else if (scene) { if (await runEscena(id)) return; }
+  else if (id === 'libreria') { await say([['Il libraio', 'Benvenuti! Cerca qualcosa da leggere?', '¡Bienvenidos! ¿Busca algo para leer?']]); await textos(); }
+  else if (id === 'chiesa') await say([['Il parroco', 'I mosaici sono del dodicesimo secolo. Accenda la luce, ma parli piano!', 'Los mosaicos son del siglo XII. ¡Encienda la luz, pero hable bajito!'], '✨ Los mosaicos dorados de Santa Maria brillan en silencio.']);
+  else if (id === 'casa') { await say([['La signora Carla', 'È la casa di Lucia. Leggi ad alta voce: qui le parole suonano meglio.', 'Es la casa de Lucia. Lee en voz alta: aquí las palabras suenan mejor.']]); await speakMenu(); }
+}
+async function metro() {
+  const L = ORDEN.map(id => (isOpen(id) ? '🚇 ' : '🔒 ') + ZONAS[id].name + (id === S.map ? ' (aquí)' : '')); const i = await choose([...L, '👋 Salir'], { prompt: ['Prossima fermata…', 'Próxima parada…'] });
+  if (i < 0 || i >= ORDEN.length || ORDEN[i] === S.map) return; const id = ORDEN[i]; if (!isOpen(id)) return say(lockMsg(id)); await goMap(id, ...MAPS[id].arrive);
+}
+// Escena con respuestas: se repite cada paso hasta dar con la frase buena, y luego se pueden decir en voz alta
+async function runEscena(id) {
+  const E = ESCENAS[id], good = []; await say([`<b>${E.title}</b><br>${E.lvl > S.level ? '(Es de nivel A2: tómatelo con calma.) ' : ''}Responde en italiano.`]); let miss = 0;
+  for (const s of E.steps) {
+    await say([[E.who, s.it, s.es]]); let left = shuffle(s.o);
+    for (;;) { const i = await choose(left.map(o => esc(o[0])), { prompt: { who: E.who, it: s.it, es: s.es }, cancel: true, cls: 'wide scene' }); if (i < 0) return false; const o = left[i];
+      if (o[1]) { sfx('ok'); if (S.opts.voice) await speak(o[0]); good.push(o[0]); break; } sfx('ko'); miss++; left = left.filter(x => x !== o); await say([[E.who, o[2], o[3]]]); }
+  }
+  const first = !S.esc[id]; S.esc[id] = Math.max(S.esc[id] || 0, miss ? 1 : 2); if (S.hp < maxHP()) S.hp = Math.min(maxHP(), S.hp + 2); save(); sfx('stamp'); toast(miss ? '👏 Escena completada' : '🌟 ¡Escena perfecta, sin un fallo!', 3000);
+  if (await choose(['🎙 Repetir mis frases en voz alta', '👋 Salir'], { prompt: [first ? 'Buen trabajo. ¿Quieres decir en voz alta lo que has respondido?' : '¿Las dices en voz alta?'] }) === 0) await speakList(good.map(it => ({ it, es: '' }))); return true;
+}
+
+// ---------- duelos ----------
+const hudFoe = () => { const b = G.battle; $('#bFoe').innerHTML = `<div class="hn">${esc(b.name)}</div><div class="hp">❤ <div class="bar"><i style="width:${b.hp / b.max * 100}%"></i></div></div>`; $('#bMe').innerHTML = `<div class="hn">${esc(S.name)}</div><div class="hp">⚡ <div class="bar me"><i style="width:${S.hp / maxHP() * 100}%"></i></div> ${S.hp}/${maxHP()}</div>`; };
+function drawBattle() {
+  const b = G.battle, t = G.t; ctx.drawImage(backdrop(G.mapId), 0, 0); const inn = Math.max(0, 1 - (t - b.t0) / 500), hit = Math.max(0, 1 - (t - (b.hitT || -1e9)) / 350), hurt = Math.max(0, 1 - (t - (b.hurtT || -1e9)) / 350), sh = x => Math.round(Math.sin(t / 22) * 4 * x);
+  if (!b.gone || t - b.goneT < 500) { ctx.globalAlpha = b.gone ? 1 - (t - b.goneT) / 500 : 1; if (!(hit && Math.floor(t / 60) & 1)) blit(ctx, b.s, 176 + Math.round(inn * 90) + sh(hit), 92 + (b.big ? 0 : Math.round(Math.sin(t / 420) * 1.4)), 1); ctx.globalAlpha = 1; }
+  if (!(hurt && Math.floor(t / 60) & 1)) blit(ctx, charSprite(S.look, 'up', 0, 2), 58 - Math.round(inn * 90) + sh(hurt), 118);
+}
+async function duel(o) {
+  if (S.hp < 1) S.hp = maxHP(); sfx('enc'); for (let i = 0; i < 3; i++) { G.flash = 1; await sleep(60); G.flash = 0; await sleep(70); } await wipe(0, 1, 420);
+  const b = G.battle = { name: o.name, s: o.s, big: o.big, hp: o.hp, max: o.hp, t0: G.t + 200 }; G.scene = 'battle'; hudFoe(); $('#bhud').classList.remove('hidden'); G.wipe = 0; await sleep(650); let fled = false, i = 0; const next = o.next;
+  if (o.intro) await say(o.intro);
+  while (b.hp > 0 && S.hp > 0) {
+    const q = next(i++), r = await askAny(q, { flee: !o.boss }); if (r.flee) { fled = true; break; } if (q.entry) record(q.entry, r.ok, r.soft); else S.stats[r.ok ? 'ok' : 'ko']++;
+    if (r.ok) { b.hitT = G.t; b.hp--; sfx('hit'); } else { b.hurtT = G.t; S.hp--; } hudFoe(); await sleep(420);
+  }
+  const win = !fled && b.hp <= 0; if (win) { S.stats.battles++; b.gone = true; b.goneT = G.t; await sleep(600); if (o.win) await say(o.win); }
+  else if (fled) await say(['Te alejas despacito…']); else await say(['Te has quedado sin energía. No pasa nada: <b>lo aprendido no se pierde</b>. Un café en la pensione y a seguir.']);
+  const after = win && o.after ? await o.after() : 0; await fadeTo(1); $('#bhud').classList.add('hidden'); G.battle = null; G.scene = 'map';
+  if (S.hp <= 0) { S.hp = maxHP(); const z = S.map, d = Object.entries(MAPS[z].doors).find(x => x[1] === 'pensione'), [x, y] = d[0].split(',').map(Number); loadMap(z, x, y + 1, 'down'); } save(); await fadeTo(0); return win;
+}
+async function wildBattle() {
+  const k = pick(Object.keys(BICHOS)), B = BICHOS[k], pool = weakFirst(knownList()).slice(0, 14), fresh = pick(ALL.filter(e => e.cat === 'word' && e.lvl <= S.level && !S.known[e.id] && zoneTemas(S.map).has(e.tema)).concat(null)), cap = B.it[0].toUpperCase() + B.it.slice(1);
+  let L = shuffle(pool); await duel({ name: cap, s: bichoS(k), hp: 3, intro: [[`${cap} ha rubato una parola!`, `¡${B.es[0].toUpperCase() + B.es.slice(1)} ha robado una palabra!`]], next: i => makeQ(L[i % L.length]), win: [fresh ? 'Se escapa… ¡y suelta la palabra que llevaba!' : '¡Se escapa corriendo!'], after: async () => { if (fresh) { await teachCard(fresh); learn(fresh.id); } } });
+}
+async function boss(n) {
+  const z = G.mapId, R = RETOS[z];
+  if (!bossReady(z)) { await say([[n.name, 'Non ancora…', 'Todavía no…'], `Para este reto necesitas acabar la misión <b>${QUESTS.find(q => q.id === R.need).title}</b> ${questDone(R.need) ? '✓' : ''} y saber ${NEED_WORDS} palabras de la zona (llevas ${zoneKnown(z).length}).`]); return; }
+  if (S.hp < maxHP() && S.hp < 5) toast('⚡ Tienes poca energía: puedes descansar antes en la pensione.', 3500);
+  const L = weakFirst(zoneKnown(z)).slice(0, 20), P = [...shuffle(L), ...shuffle(L)]; let w = false;
+  w = await duel({ boss: 1, big: 1, name: R.name, s: charSprite(R.look, 'down', 0, 2), hp: R.hp, intro: [[n.name, ...R.intro]], next: i => makeQ(P[i % P.length]), win: [[n.name, ...R.win]] }); if (!w) return 'fin';
+  S.adhesivos.push(z); S.hp = maxHP(); save(); sfx('stamp'); await withMusic('victoria', async () => { await info('card stk', `<div class="ctitle">¡Nueva pegatina para la maleta!</div><div class="stik big c${ORDEN.indexOf(z)}">${R.sticker}</div><div class="mean">La postal de Lucia recupera sus palabras.</div>`); await leerTexto(TEXTOS.find(t => t.card === z)); });
+  const nx = ORDEN[ORDEN.indexOf(z) + 1]; await say([nx ? `Se abre <b>${ZONAS[nx].name}</b>. Puedes ir andando o en metro.` : '¡Tienes las tres pegatinas de Roma! La maleta de Lucia ya apunta a Florencia: llegará en próximas versiones. Mientras, sigue con los repasos y el examen de nivel.']);
+  if (nx === 'trastevere' && S.level < 2) await say(['En Trastevere se habla de nivel <b>A2</b>. En el menú, «Mi nivel» tiene un examen para pasar de nivel cuando quieras.']); return 'fin';
+}

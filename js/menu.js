@@ -1,0 +1,69 @@
+'use strict';
+// ============================================================
+//  MENÚS, DICCIONARIO, MALETA, OPCIONES Y ARRANQUE
+// ============================================================
+const ENTRADAS = ALL.length;
+function newSave(name) { return { v: 1, name, look: 'playerf', level: 1, known: {}, flags: {}, adhesivos: [], quests: {}, reads: {}, esc: {}, hab: {}, opts: { voice: true, sound: true, music: 2 }, stats: { ok: 0, ko: 0, battles: 0 }, day: {}, map: 'colosseo', x: MAPS.colosseo.arrive[0], y: MAPS.colosseo.arrive[1], dir: 'up', hp: 6 }; }
+async function mainMenu() {
+  for (;;) {
+    const d = dueList().length, i = await choose(['🧭 ¿Qué hago ahora?', `🔁 Repasar ${d ? `<b class="pill">${d}</b>` : ''}`, '🎯 Practicar', '📖 Diccionario', '🧳 La maleta', '🪜 Mi nivel', '⚙️ Opciones', '✖ Cerrar'], { cls: 'menu' }); if (i < 0 || i === 7) return;
+    if (i === 0) { const o = objective(); await say([`🧭 ${o.txt[0].toUpperCase() + o.txt.slice(1)}`]); return; } await [0, review, practiceMenu, dictionary, suitcase, levelPanel, options][i]();
+  }
+}
+async function dictionary() {
+  let tab = 'all', find = '', sel = null; const tabs = [['all', 'Todo'], ['g', 'Gramática'], ['f', '⚠ Falsos'], ['d', 'Dobles'], ['s', '★ Flojas']];
+  const list = () => { const q = flat(find); let L = knownList(e => tab === 'g' ? !isWord(e) : tab === 'f' ? e.falso : tab === 'd' ? e.doble : tab === 's' ? mastery(e.id) < 2 || isStuck(e.id) : true); if (q) L = L.filter(e => flat((e.it || e.title) + ' ' + e.es.replace(/<[^>]+>/g, '')).includes(q)); return L.sort((a, b) => bare(a.it || '~' + a.title).localeCompare(bare(b.it || '~' + b.title), 'it')); };
+  const rows = () => list().map(e => `<div class="drow ${sel === e.id ? 'sel' : ''}" data-b="e:${e.id}"><span>${esc(e.it || e.title)}</span><span class="m">${stars(mastery(e.id))}</span></div>`).join('') || '<div class="empty">Aquí irá apareciendo todo lo que aprendas hablando con la gente.</div>';
+  const det = () => { const e = ENTRY[sel]; return e ? `${cardHTML(e)}<div class="stars">${stars(mastery(e.id))}</div><div class="small">${nextText(S.known[e.id])}${isStuck(e.id) ? ' · 🧗 se te resiste' : ''}</div>` : `<div class="empty"><b>${knownList().length}</b> de ${ENTRADAS} entradas.<br>Elige una para verla.</div>`; };
+  const tb = () => tabs.map(([k, t]) => `<button class="dtab ${k === tab ? 'on' : ''}" data-b="t:${k}">${t}</button>`).join('');
+  await panel('panel dict', closeB + `<div class="dhead"><span class="tabs">${tb()}</span><input type="search" placeholder="Buscar…" aria-label="Buscar"></div><div class="dlist scr">${rows()}</div><div class="ddet scr">${det()}</div>`, (b, a) => {
+    if (b[0] === 't') { tab = b.slice(2); a.set('.tabs', tb()); a.set('.dlist', rows()); } else if (b[0] === 'e') { sel = b.slice(2); const old = a.el.querySelector('.drow.sel'); if (old) old.classList.remove('sel'); a.el.querySelector(`[data-b="${b}"]`).classList.add('sel'); a.set('.ddet', det()); a.el.querySelector('.ddet').scrollTop = 0; const e = ENTRY[sel]; if (S.opts.voice && isWord(e)) speak(e.it); }
+  }, { open: a => a.el.querySelector('input').addEventListener('input', e => { find = e.target.value; a.set('.dlist', rows()); }) });
+}
+const suitcase = () => panel('panel', closeB + `<h2>🧳 La valigia di Lucia</h2><div class="scr fill"><div class="valigia">${ORDEN.map((id, i) => `<div><div class="stik ${hasSticker(id) ? 'c' + i : 'empty'}">${hasSticker(id) ? RETOS[id].sticker : '?'}</div>${ZONAS[id].name}</div>`).join('')}${ITALIA.filter(c => !c[5]).slice(0, 4).map(c => `<div><div class="stik empty">…</div>${c[1]}</div>`).join('')}</div><div class="pcard">📖 <b>${knownList().length}</b> de ${ENTRADAS} palabras y reglas · 🔥 racha de <b>${streak()}</b><br>📜 Misiones: <b>${QUESTS.filter(q => questDone(q.id)).length}</b> de ${QUESTS.length} · 🎭 Escenas: <b>${Object.keys(S.esc).length}</b> de ${Object.keys(ESCENAS).length} · 📮 Textos: <b>${Object.keys(S.reads).length}</b> de ${TEXTOS.length}<br>🎙 Frases dichas en voz alta: <b>${Object.values(S.hab).reduce((n, k) => n + k.n, 0)}</b></div></div><div class="hbtn"><button class="btn2" data-b="map">🗺 Mapa de Italia</button><button class="btn2" data-b="txt">📮 Postales y escuchas</button></div>`).then(b => b === 'map' ? italia() : b === 'txt' ? textos() : 0);
+async function levelPanel() {
+  const p = levelProg(S.level), need = Math.ceil(p.n * .6), rdy = examReady(), b = await panel('panel', closeB + `<h2>🪜 El camino: de A1 a C2</h2><div class="scr fill"><div class="road">${LEVELS.slice(1).map((l, i) => `<div class="step ${S.flags['exam' + (i + 1)] || i + 1 < S.level ? 'ok' : i + 1 === S.level ? 'now' : ''}"><b>${l}</b><small>${i + 1 > TOP ? 'próximamente' : i + 1 === S.level ? 'estás aquí' : ''}</small></div>`).join('')}</div><div class="pcard">Nivel <b>${LEVELS[S.level]}</b>: conoces <b>${p.k}</b> de ${p.n} y dominas (★★★) <b>${p.s}</b>.<div class="pbar big"><i style="width:${Math.min(100, p.s / need * 100)}%"></i></div>${rdy ? '¡Puedes presentarte al examen!' : `Faltan <b>${need - p.s}</b> a ★★★ para el examen. Cada palabra sube con los repasos de varios días.`}</div></div><div class="hbtn"><button class="btn2" data-b="ex" ${rdy ? '' : 'disabled'}>📝 Examen ${LEVELS[S.level]}</button><button class="btn2" data-b="test">🎚 Repetir la prueba de nivel</button></div>`);
+  if (b === 'ex') return levelExam(); if (b === 'test') { const l = S.level, n = await placement(); if (n < l) toast('Sigues conservando todo lo aprendido.'); }
+}
+async function options() {
+  for (;;) {
+    const o = S.opts, on = x => x ? 'Sí' : 'No', tr = ['Siempre visible', 'Al pulsar'], tv = hideTr() ? 1 : 0, voz = TTS.best ? TTS.best.name.replace(/ - .*| \(.*/g, '') : 'no hay voz italiana';
+    const O = [[`🔊 Voz automática: <b>${on(o.voice)}</b>`, () => { o.voice = !o.voice; if (!o.voice) hush(); }], [`🗣 Voz: <b>${esc(voz)}</b>`, voicePanel], [`🐢 Hablar despacio: <b>${on(o.slow)}</b>`, () => { o.slow = !o.slow; speak('Così va bene?'); }], [`🎵 Música: <b>${MUSIC_NAMES[musicLevel()]}</b>`, () => { o.music = (musicLevel() + 1) % 3; }], [`🔔 Efectos: <b>${on(o.sound)}</b>`, () => { o.sound = !o.sound; }], [`👁 Traducción: <b>${tr[tv]}</b>`, () => { o.trad = tv ? 0 : 1; }], [`✍️ Escribir en los repasos (A2): <b>${on(o.write !== false)}</b>`, () => { o.write = o.write === false; }], ['🧍 Cambiar de personaje', chooseLook], ['🏠 Guardar e ir al título', () => { save(); location.reload(); return new Promise(() => { }); }]];
+    const i = await choose(O.map(x => x[0]), { cls: 'menu', start: options.i || 0 }); if (i < 0) { options.i = 0; return save(); } options.i = i; await O[i][1](); save();
+  }
+}
+async function voicePanel() {
+  if (!TTS.best) return info('card', '<div class="ctitle">Sin voz italiana</div><div class="gx">Este dispositivo no tiene ninguna voz italiana, y no usamos una de otro idioma porque enseñaría mal la pronunciación.<br><br><b>iPhone:</b> Ajustes → Accesibilidad → Contenido leído → Voces → Italiano. Descarga una «mejorada» o «premium».<br><b>Windows:</b> Configuración → Hora e idioma → Voz → Agregar voces → Italiano.<br><b>Android:</b> Ajustes → Salida de texto a voz → Italiano.</div>');
+  const L = TTS.list.filter(v => voiceScore(v) > -40).concat(TTS.list.filter(v => voiceScore(v) <= -40)).slice(0, 8), i = await choose(L.map(v => `${esc(v.name)}${v.localService ? '' : ' 🌐'}<small>${v === TTS.best ? 'en uso' : v.localService ? 'funciona sin conexión' : 'necesita conexión'}</small>`), { prompt: ['Elige una voz. Las «mejoradas» o «premium» suenan más naturales; en iPhone se descargan en Ajustes → Accesibilidad → Contenido leído → Voces.'], cls: 'wide' });
+  if (i >= 0) { S.opts.vname = L[i].name; loadVoices(); TTS.best = L[i]; await speak('Ciao! Benvenuti a Roma.'); }
+}
+async function chooseLook() {
+  const L = ['playerf', 'player', 'player3', 'player4'], b = await panel('namebox', `<div>¿Quién hace el viaje?</div><div class="lookg">${L.map(k => `<div data-b="${k}"><canvas width="32" height="40"></canvas></div>`).join('')}</div>`, () => true, { back: 'nada', open: a => { a.el.querySelectorAll('canvas').forEach((c, i) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; blit(g, charSprite(L[i], 'down', 0), 16, 37); }); a.focus(S.look); } }); if (L.includes(b)) S.look = b;
+}
+// Mapa: contorno simplificado de la península y las islas (longitud, latitud)
+const COSTA = [[[7.5, 43.8], [6.9, 44.4], [6.7, 45.1], [7, 45.9], [8.4, 46.4], [9.2, 46.3], [10.4, 46.6], [12.2, 47], [13.7, 46.5], [13.7, 45.7], [12.4, 45.4], [12.3, 44.6], [12.6, 44], [13.6, 43.5], [14.1, 42.5], [15.1, 41.9], [16.1, 41.8], [16, 41.4], [18, 40.6], [18.4, 39.9], [17, 40.5], [16.6, 39.8], [17.1, 39], [16.5, 38.4], [16.1, 37.9], [15.7, 38.1], [16.1, 38.8], [15.7, 40], [14.9, 40.3], [14.3, 40.7], [13.6, 41.2], [12.3, 41.7], [11.1, 42.4], [10.5, 43], [10.2, 43.9], [8.9, 44.4], [8.2, 43.9]], [[15.6, 38.3], [13.4, 38.2], [12.4, 38], [12.6, 37.6], [14.2, 37], [15.1, 36.7], [15.2, 37.4]], [[9.2, 41.2], [8.3, 40.9], [8.4, 39.9], [8.4, 39], [9, 38.9], [9.6, 39.2], [9.8, 40.4]]], geo = ([lo, la]) => [(lo - 6) * 17 + 14, (47.3 - la) * 21 + 6];
+async function italia() {
+  const P = new Px(240, 236); P.rect(0, 0, 240, 236, 'sea', (x, y) => T5((x + y * 3) % 23 < 2 && y % 6 === 0 ? 4 : 3)); for (const C of COSTA) { P.poly(C.map(p => { const [x, y] = geo(p); return [x + 1, y + 3]; }), 'sand', { l: T5(1) }); P.poly(C.map(geo), 'lawn', { l: (x, y, u, v, X, Y) => T5(h01(X >> 2, Y >> 2, 4) < .15 ? 2 : 3) }); }
+  for (const [lo, la] of [[13.2, 42.9], [13.6, 42.3], [14.2, 41.7], [15.4, 40.8], [10.2, 44.4], [11.2, 44.1], [7.6, 45.6], [8.6, 46.2], [10.6, 46.4], [12, 46.6], [16.4, 39.2]]) { const [x, y] = geo([lo, la]); P.poly([[x - 6, y + 3], [x, y - 6], [x + 6, y + 3]], 'stone', { l: a => T5(a < x ? 3 : 2) }); }
+  await panel('panel', closeB + `<h2>🗺 Italia</h2><div class="world scr"><div class="wmap"></div><div class="pcard"><p><b>Roma</b>: tres zonas para explorar ahora.</p><p><b>Firenze, Venezia, Milano, Napoli</b> y <b>Palermo</b> llegarán en próximas versiones. Los trenes ya están avisados… con retraso.</p><p class="small">«Il treno è in ritardo.»</p></div></div>`, () => true, { open: a => { const w = a.el.querySelector('.wmap'); w.appendChild(P.canvas()); for (const [, it, , lo, la, ok] of ITALIA) { const [x, y] = geo([lo, la]); w.insertAdjacentHTML('beforeend', `<div class="wlab ${ok ? '' : 'off'}" style="left:${x / 2.4}%;top:${y / 2.36}%"><i></i>${it}</div>`); } } });
+}
+
+// ---------- arranque ----------
+async function newGame() {
+  S = newSave('Viaggiatore'); loadVoices(); $('#title').classList.add('hidden'); await say(INTRO.map(t => ({ txt: t })));
+  const name = await new Promise(res => { const el = document.createElement('div'); el.className = 'box namebox'; el.innerHTML = '<form><div>¿Cómo te llamas?</div><input type="text" maxlength="12" autocomplete="off" aria-label="Tu nombre" placeholder="Tu nombre"><button class="btn" type="submit">Avanti! ▸</button></form>'; $('#layer').appendChild(el); const inp = el.querySelector('input'), ok = () => { popModal(m); inp.blur(); el.remove(); settleSoon(); res(inp.value.trim().slice(0, 12) || 'Viaggiatore'); }, m = { key(k) { if (k === 'a' || k === 'b') ok(); } }; pushModal(m); el.querySelector('form').onsubmit = e => { e.preventDefault(); ok(); }; if (!TOUCH) setTimeout(() => inp.focus(), 60); });
+  S.name = name; await chooseLook();
+  if (await choose(['🌱 Empiezo de cero', '🎚 Sé algo: hacer la prueba de nivel'], { prompt: [`Piacere, <b>${esc(name)}</b>! ¿Sabes ya algo de italiano?`], cancel: false, cls: 'wide' }) === 1) await placement();
+  await fadeTo(1); takeTurn(); const g = MAPS.colosseo.npcs.find(n => n.id === 'giulia'); loadMap('colosseo', g.x, g.y + 1, 'up'); await fadeTo(0);
+  await runScript(async () => { await say(PRIMER); await say([TOUCH ? 'Muévete con la cruceta. <b>A</b> habla y acepta, <b>B</b> cancela y corre, y <b>MENÚ</b> abre el menú.' : 'Muévete con las <b>flechas</b>. <b>Z</b> o <b>Enter</b> habla y acepta, <b>X</b> cancela y abre el menú, <b>Mayús</b> corre. También vale un mando.', 'Sobre la cabeza de la gente: <b>!</b> es una misión, <b>…</b> tiene palabras que enseñarte y <b>★</b> es un reto.']); const n = MAPS.colosseo.npcs.find(x => x.id === 'giulia'), q = questFor(n); await questTalk(q, n); if (await choose(['📗 ¡Sí, enséñame!', '👋 Más tarde'], { prompt: ['Giulia', '¿Te enseño ya unas palabras? Así la gente te entenderá.', ''] }) === 0) await teach(teachable(n)); await say([`🧭 ${objective().txt}`]); });
+}
+async function titleScreen() {
+  G.scene = 'title'; let s = loadSave(); if (s) s = repairSave(s); if (saveBroken()) toast('⚠️ La partida guardada no se puede leer. Se conserva aparte por si se puede recuperar.', 7000); if (saveRescued) toast('Se ha recuperado la última copia buena de tu partida.', 5000);
+  $('#title').classList.remove('hidden'); const wait = waitKey(['a', 'start']); $('#title').onclick = () => press('a'); await wait; $('#title').onclick = null; sfx('learn'); $('#title .tpress').classList.add('hidden');
+  for (;;) {
+    const O = s ? [`▶ Seguir <small>${esc(s.name)} · ${LEVELS[s.level]} · ${Object.keys(s.known).length} palabras</small>`, '✨ Partida nueva'] : ['✨ Empezar el viaje'], i = await choose(O, { cls: 'titlemenu', cancel: false });
+    if (s && i === 0) { S = s; takeTurn(); loadVoices(); $('#title').classList.add('hidden'); await fadeTo(1); loadMap(S.map, S.x, S.y, S.dir); await fadeTo(0); const d = dueList().length; if (d) toast(`🔁 Te toca repasar ${d} ${d === 1 ? 'palabra' : 'palabras'} (menú)`, 3500); return; }
+    if (s && await choose(['No, volver', 'Sí, empezar de cero'], { prompt: ['Se borrará la partida actual. ¿Seguro?'], cls: 'wide' }) !== 1) continue; return newGame();
+  }
+}
+G.scene = 'title'; requestAnimationFrame(frame); titleScreen().catch(rescue); window.valigiaOK = true; addEventListener('load', () => setTimeout(downloadMusic, 3000));

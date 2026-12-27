@@ -1,0 +1,16 @@
+{
+  "id": "valigia-delle-parole",
+  "name": "La valigia delle parole",
+  "short_name": "La valigia",
+  "description": "Un RPG para aprender italiano desde el español",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c1420",
+  "theme_color": "#1c1420",
+  "icons": [
+    { "src": "img/icono-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "img/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

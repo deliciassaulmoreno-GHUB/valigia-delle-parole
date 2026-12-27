@@ -1,0 +1,37 @@
+'use strict';
+// Revisión sin navegador:  node herramientas/comprobar.js
+// Archivos y versiones, contenido, caminos de los mapas y que nada se mezcle con otros juegos del mismo dominio.
+const fs = require('fs'), path = require('path'), vm = require('vm'), R = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(R, f), 'utf8'), bad = [], ok = (c, m) => { if (!c) bad.push(m); };
+// 1. archivos y versiones
+const html = rd('index.html'), sw = rd('sw.js'), scripts = [...html.matchAll(/<script src="js\/(\w+)\.js\?v=(\d+)"/g)], V = scripts[0][2], inSw = sw.match(/const JS = \[(.*?)\]/)[1].match(/\w+/g);
+ok(scripts.every(s => s[2] === V) && html.includes(`style.css?v=${V}`) && html.includes(`sw.js?v=${V}`), 'versiones ?v= distintas en index.html');
+ok(scripts.map(s => s[1]).join() === inSw.join(), 'sw.js e index.html no cargan los mismos archivos');
+for (const f of [...inSw.map(j => `js/${j}.js`), 'css/style.css', 'img/icono-180.png', 'img/icono-512.png', 'manifest.webmanifest']) ok(fs.existsSync(path.join(R, f)), 'falta ' + f);
+JSON.parse(rd('manifest.webmanifest'));
+// 2. aislamiento: mismo dominio que otros juegos
+const code = inSw.map(j => rd(`js/${j}.js`)).join('\n') + html + sw;
+ok(!/kotoba/i.test(code), 'aparece «kotoba» en el código'); ok(!/SpeechRecognition/i.test(code), 'usa reconocimiento de voz'); ok(!/localStorage\.clear|deleteDatabase/.test(code), 'borra almacenamiento ajeno');
+for (const m of code.matchAll(/(?:SAVE_KEY|SAVE_PREV|SAVE_BAD|TURN_KEY|MUSIC_CACHE|CACHE|MUSIC) = '([^']+)'/g)) ok(m[1].startsWith('valigia-'), 'clave sin prefijo: ' + m[1]);
+ok(!/https?:\/\/(?!127|localhost)/.test(code.replace(/http:\/\/www\.w3\.org\S*/g, '')), 'hay direcciones externas en el juego');
+// 3. contenido
+const box = vm.createContext({ console, document: {}, Math }); vm.runInContext(['pixel', 'vocab', 'gramatica', 'ejercicios', 'personajes', 'roma', 'historia', 'musica'].map(j => rd(`js/${j}.js`).replace("'use strict';", '')).join('\n') + '\n;D = { VOCAB, GRAMMAR, VERBS, DOPPIE, FALSI, TEST, MAPS, ZONAS, ORDEN, RETOS, CARTELES, QUESTS, ESCENAS, TEXTOS, FRASI, LOOKS, WALK, MUSIC_INDEX };', box); const D = box.D;
+const ids = new Set(); for (const e of [...D.VOCAB, ...D.GRAMMAR]) { ok(!ids.has(e.id), 'id repetido ' + e.id); ids.add(e.id); ok(e.ex && e.exEs && e.es && e.lvl, 'entrada incompleta ' + e.id); }
+const temas = new Set([...ids].map(i => [...D.VOCAB, ...D.GRAMMAR].find(e => e.id === i).tema)), dist = (o, w) => ok(new Set(o).size === o.length, 'opciones repetidas: ' + w);
+for (const e of D.VOCAB) if (e.g) { const a = (e.it.match(/^(il|lo|la|l[’']|i|gli|le)/) || [])[0], n = e.it.replace(/^(il|lo|la|i|gli|le) |^l[’']/, ''), z = /^(s[^aeiou]|z|gn|ps|y)/i.test(n), v = /^[aeiouàèéìòùh]/i.test(n); if (['il', 'lo', 'la', 'l’', "l'"].includes(a)) { const w = v ? 'l' : e.g === 'f' ? 'la' : z ? 'lo' : 'il'; ok(a.replace(/[’']/, '') === w, 'artículo dudoso: ' + e.it); const p = e.pl && (e.pl.match(/^(i|gli|le) /) || [])[1], q = e.g === 'f' ? 'le' : z || v ? 'gli' : 'i'; if (p && p !== q) ok(['l’uovo', 'il braccio', "l'uovo"].includes(e.it), 'plural dudoso: ' + e.it + ' / ' + e.pl); } }
+for (const g of D.GRAMMAR) for (const [s, ...o] of g.qs) { ok(s.split('___').length === 2, 'sin hueco: ' + s); dist(o, s); }
+for (const l in D.TEST) { ok(D.TEST[l].length >= 12, 'pocas preguntas en la prueba ' + l); for (const [s, ...o] of D.TEST[l]) { dist(o, s); ok(o.length === 4, 'opciones: ' + s); } } for (const f of D.FALSI) dist(f.o, f.w);
+for (const t of D.TEXTOS) for (const q of t.qs) dist(q.o, q.q); for (const k in D.ESCENAS) for (const s of D.ESCENAS[k].steps) ok(s.o.filter(o => o[1]).length === 1 && s.o.every(o => o[1] || o[3]), 'escena ' + k + ': ' + s.it);
+// 4. mapas: cada persona, puerta, cartel y salida se alcanza andando
+for (const id of D.ORDEN) {
+  const m = D.MAPS[id], npc = new Set(m.npcs.map(n => n.x + ',' + n.y)), walk = (x, y) => { const c = (m.tiles[y] || '')[x]; return c && D.WALK.includes(c) && !npc.has(x + ',' + y); }, seen = new Set([m.arrive.join()]), Q = [m.arrive]; ok(walk(...m.arrive), id + ': llegada bloqueada');
+  while (Q.length) { const [x, y] = Q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = [x + a, y + b].join(); if (!seen.has(k) && walk(x + a, y + b)) { seen.add(k); Q.push([x + a, y + b]); } } }
+  const near = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => seen.has([x + a, y + b].join()));
+  for (const n of m.npcs) { ok(D.WALK.includes((m.tiles[n.y] || '')[n.x] || '#'), `${id}: ${n.id} está dentro de algo`); ok(near(n.x, n.y), `${id}: no se llega a ${n.id}`); ok(D.LOOKS[n.look], 'sin dibujo ' + n.look); for (const t of n.t || []) ok(!t || temas.has(t), 'tema sin contenido ' + t); }
+  for (const k in m.doors) { const [x, y] = k.split(',').map(Number); ok(seen.has([x, y + 1].join()), `${id}: no se llega a la puerta ${m.doors[k]} (${k})`); }
+  for (const k in m.signs) { const [x, y] = k.split(',').map(Number); ok(near(x, y), `${id}: no se llega al cartel ${m.signs[k]}`); ok(D.CARTELES[m.signs[k]], 'cartel sin texto ' + m.signs[k]); }
+  for (const e of m.exits) { let r = 0; for (let x = e.x[0]; x <= e.x[1]; x++) for (let y = e.y[0]; y <= e.y[1]; y++) if (seen.has([x, y].join())) r++; ok(r, `${id}: no se llega a la salida ${e.to}`); const t = D.MAPS[e.to]; ok(D.WALK.includes(t.tiles[e.ty][e.tx]), `${id}: la salida a ${e.to} cae en un muro`); ok(!t.exits.some(q => e.tx >= q.x[0] && e.tx <= q.x[1] && e.ty >= q.y[0] && e.ty <= q.y[1]), `${id}: ${e.to} rebota`); }
+  ok(D.MUSIC_INDEX[D.ZONAS[id].music], 'sin música ' + id); ok(D.QUESTS.some(q => q.id === D.RETOS[id].need && q.map === id), 'reto sin misión ' + id); for (const l of m.tiles) ok(l.length === m.tiles[0].length, id + ': fila de otro ancho');
+}
+for (const q of D.QUESTS) for (const s of q.steps) ok(D.MAPS[q.map].npcs.some(n => n.id === s.at), `misión ${q.id}: ${s.at} no está en ${q.map}`);
+for (const k in D.MUSIC_INDEX) ok(fs.existsSync(path.join(R, `musica/${k}.mp3`)), 'falta música ' + k);
+if (bad.length) { console.log('✗ ' + bad.join('\n✗ ')); process.exit(1); } console.log(`✓ Todo en orden: ${D.VOCAB.length} palabras, ${D.GRAMMAR.length} reglas, ${D.ORDEN.length} zonas, ${D.QUESTS.length} misiones`);

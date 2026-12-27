@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="La valigia">
+  <meta name="theme-color" content="#1c1420">
+  <link rel="apple-touch-icon" href="img/icono-180.png">
+  <link rel="icon" href="img/icono-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>La valigia delle parole</title>
+  <link rel="stylesheet" href="css/style.css?v=1">
+  <script>
+    // Si falta algún archivo, se dice y se ofrece arreglarlo, en vez de dejar la pantalla en negro
+    function failBox(title, text, btn, fn) {
+      if (document.getElementById('fail')) return;
+      var d = document.createElement('div'); d.id = 'fail'; d.innerHTML = '<div><b></b><p></p><button></button></div>';
+      d.querySelector('b').textContent = title || 'El juego no ha podido arrancar bien';
+      d.querySelector('p').textContent = text || 'Tu partida está guardada en este dispositivo y no se toca. Comprueba la conexión y vuelve a intentarlo.';
+      var b = d.querySelector('button'); b.textContent = btn || 'Volver a intentarlo'; b.onclick = function () { b.disabled = true; (fn || repairGame)(); };
+      addEventListener('keydown', function (e) { e.stopImmediatePropagation(); if (e.key === 'Enter') b.click(); }, true); document.body.appendChild(d);
+    }
+    // Con conexión se bajan de nuevo los archivos del juego (la partida y la música se quedan; lo de otros juegos no se toca)
+    async function repairGame() {
+      try { if ((await fetch('index.html', { cache: 'no-store' })).ok && window.caches) for (var k of await caches.keys()) if (/^valigia-\d+$/.test(k)) await caches.delete(k); } catch (e) { }
+      location.reload();
+    }
+    var missing = 0; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') missing++; }, true);
+  </script>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="screen" width="960" height="640"></canvas>
+    <div id="title" class="hidden">
+      <div class="t1">La valigia<br><em>delle parole</em></div>
+      <div class="t2">Un viaje por Italia para aprender italiano</div>
+      <div class="tpress"><span class="nt">Pulsa Enter, haz clic o usa el mando</span><span class="ot">Toca la pantalla</span></div>
+    </div>
+    <div id="banner" class="box hidden"></div>
+    <div id="bhud" class="hidden"><div id="bFoe" class="box hudbox"></div><div id="bMe" class="box hudbox"></div></div>
+    <div id="quiz" class="box hidden"></div>
+    <div id="dialog" class="box hidden" aria-live="polite"></div>
+    <div id="layer"></div>
+    <div id="toast" class="hidden" role="status"></div>
+  </div>
+  <div id="pad">
+    <div class="dpad"><button data-k="up" class="u" aria-label="Arriba">▲</button><button data-k="left" class="l" aria-label="Izquierda">◀</button><button data-k="right" class="r" aria-label="Derecha">▶</button><button data-k="down" class="d" aria-label="Abajo">▼</button></div>
+    <div class="abtn"><button data-k="start" class="m">MENÚ</button><button data-k="b" class="b">B</button><button data-k="a" class="a">A</button></div>
+  </div>
+  <script src="js/pixel.js?v=1"></script>
+  <script src="js/vocab.js?v=1"></script>
+  <script src="js/gramatica.js?v=1"></script>
+  <script src="js/ejercicios.js?v=1"></script>
+  <script src="js/personajes.js?v=1"></script>
+  <script src="js/escenario.js?v=1"></script>
+  <script src="js/roma.js?v=1"></script>
+  <script src="js/historia.js?v=1"></script>
+  <script src="js/musica.js?v=1"></script>
+  <script src="js/motor.js?v=1"></script>
+  <script src="js/voz.js?v=1"></script>
+  <script src="js/hablar.js?v=1"></script>
+  <script src="js/banda.js?v=1"></script>
+  <script src="js/repaso.js?v=1"></script>
+  <script src="js/practica.js?v=1"></script>
+  <script src="js/bichos.js?v=1"></script>
+  <script src="js/mundo.js?v=1"></script>
+  <script src="js/guardado.js?v=1"></script>
+  <script src="js/menu.js?v=1"></script>
+  <script>
+    if (missing || !window.valigiaOK) failBox();
+    // sin conexión: solo en la versión publicada (o con ?sw para probarlo)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || /[?&]sw\b/.test(location.search))) {
+      navigator.serviceWorker.register('sw.js?v=1').catch(function () { });
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });
+    }
+  </script>
+</body>
+</html>
