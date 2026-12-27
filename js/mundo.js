@@ -5,7 +5,7 @@
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const free = (id, x, y) => { const m = MAPS[id], r = m && m.tiles[y]; return !!r && WALK.includes(r[x] || '#') && !m.npcs.some(n => n.x === x && n.y === y); };
 const hasSticker = id => S.adhesivos.includes(id), maxHP = () => 6 + 2 * S.adhesivos.length;
-// A Roma se entra entera desde A2 y a Florencia desde B1; por debajo, cada pegatina abre la zona siguiente
+// A Roma se entra entera desde A2 y a Florencia y Venecia desde B1; por debajo, cada pegatina abre la zona siguiente
 const isOpen = id => { const i = ORDEN.indexOf(id); return i <= 0 || S.level >= CIUDADES[cityOf(id)].lvl || hasSticker(ORDEN[i - 1]); };
 function loadMap(id, x, y, dir) {
   MAPS[id].npcs.forEach(homeNPC);
@@ -96,7 +96,7 @@ function drawMap() {
 
 // ---------- misiones ----------
 const questStep = q => { const i = S.quests[q.id] || 0; return i < q.steps.length ? q.steps[i] : null; }, questDone = id => { const q = QUESTS.find(x => x.id === id); return !q || (S.quests[id] || 0) >= q.steps.length; };
-const questOn = q => !q.after || questDone(q.after), questFor = n => QUESTS.find(q => { const s = questStep(q); return s && questOn(q) && s.at === n.id && q.map === G.mapId; });
+const questOn = q => (!q.after || questDone(q.after)) && (!q.stik || hasSticker(q.stik)), questFor = n => QUESTS.find(q => { const s = questStep(q); return s && questOn(q) && s.at === n.id && q.map === G.mapId; });
 const TEMA_LVL = {}; ALL.forEach(e => { TEMA_LVL[e.tema] = Math.min(TEMA_LVL[e.tema] || 9, e.lvl); });
 const temasOf = n => (n.t || []).filter(Boolean).sort((a, b) => TEMA_LVL[a] - TEMA_LVL[b]);
 // Lo que enseña cada persona: primero lo más cercano al nivel del jugador, sin adelantar lo de niveles superiores salvo que no sepa otra cosa
@@ -110,7 +110,7 @@ function where(n, z) {
 }
 // Qué hacer ahora en una zona: misión → aprender → reto
 function objective(z = S.map) {
-  if (hasSticker(z)) { const nx = ORDEN.find(id => !hasSticker(id)); if (!nx) return despues(); if (nx !== z) return isOpen(nx) ? { ...objective(nx), txt: `ve a <b>${ZONAS[nx].name}</b> (${cityOf(nx) === cityOf(S.map) ? 'andando o en transporte' : 'en tren, desde la estación'}): ${objective(nx).txt}` } : objective(nx); }
+  if (hasSticker(z)) { const nx = ORDEN.find(id => !hasSticker(id)); if (!nx || QUESTS.some(q => q.after && questOn(q) && !questDone(q.id))) return despues(); if (nx !== z) return isOpen(nx) ? { ...objective(nx), txt: `ve a <b>${ZONAS[nx].name}</b> (${cityOf(nx) === cityOf(S.map) ? nx === 'burano' ? 'en vaporetto' : 'andando o en transporte' : 'en tren, desde la estación'}): ${objective(nx).txt}` } : objective(nx); }
   const R = RETOS[z], q = QUESTS.find(x => x.id === R.need), s = questStep(q);
   if (s) { const [n, nz] = nameOfNPC(s.at); return { n, txt: `${q.es}. Habla con <b>${n.name}</b> (${where(n, nz)}).` }; }
   const k = zoneKnown(z).length; if (k < NEED_WORDS) { const n = MAPS[z].npcs.find(x => teachable(x).length) || MAPS[z].npcs[0]; return { n, txt: `aprende ${NEED_WORDS - k} palabras más de esta zona. Prueba con <b>${n.name}</b> (${where(n, z)}).` }; }
@@ -156,7 +156,7 @@ async function doorEvent(id) {
   } else if (id === 'metro') return metro(); else if (id === 'stazione') return stazione();
   else if (scene) { if (await runEscena(id)) return; }
   else if (id === 'libreria') { await say([['Il libraio', 'Benvenuti! Cerca qualcosa da leggere?', '¡Bienvenidos! ¿Busca algo para leer?']]); await textos(); }
-  else if (id === 'studio') { await say([['Ada', 'Prego, la camera oscura è di là. Raccontami una frase, io intanto stampo.', 'Adelante, el cuarto oscuro está por ahí. Cuéntame una frase, yo mientras revelo.']]); await speakMenu(); }
+  else if (id === 'studio') { await say([S.map === 'burano' ? ['Ines', 'Entra, entra. Qui Lucia faceva scuola: di’ una frase, che io intanto conto i punti.', 'Pasa, pasa. Aquí daba clase Lucia: di una frase, que yo mientras cuento los puntos.'] : ['Ada', 'Prego, la camera oscura è di là. Raccontami una frase, io intanto stampo.', 'Adelante, el cuarto oscuro está por ahí. Cuéntame una frase, yo mientras revelo.']]); await speakMenu(); }
   else if (id === 'chiesa') await say([['Il parroco', 'I mosaici sono del dodicesimo secolo. Accenda la luce, ma parli piano!', 'Los mosaicos son del siglo XII. ¡Encienda la luz, pero hable bajito!'], '✨ Los mosaicos dorados de Santa Maria brillan en silencio.']);
   else if (id === 'casa') { await say([['La signora Carla', 'È la casa di Lucia. Leggi ad alta voce: qui le parole suonano meglio.', 'Es la casa de Lucia. Lee en voz alta: aquí las palabras suenan mejor.']]); await speakMenu(); }
 }
@@ -207,6 +207,6 @@ async function boss(n) {
   const L = weakFirst(zoneKnown(z)).slice(0, 20), P = [...shuffle(L), ...shuffle(L)]; let w = false;
   w = await duel({ boss: 1, big: 1, name: R.name, s: charSprite(R.look, 'down', 0, 2), hp: R.hp, intro: [[n.name, ...R.intro]], next: i => makeQ(P[i % P.length]), win: [[n.name, ...R.win]] }); if (!w) return 'fin';
   S.adhesivos.push(z); S.hp = maxHP(); save(); sfx('stamp'); await withMusic('victoria', async () => { await info('card stk', `<div class="ctitle">¡Nueva pegatina para la maleta!</div><div class="stik big c${ORDEN.indexOf(z)}">${R.sticker}</div><div class="mean">La postal de Lucia recupera sus palabras.</div>`); await leerTexto(TEXTOS.find(t => t.card === z)); });
-  const nx = ORDEN[ORDEN.indexOf(z) + 1]; await say([nx ? cityOf(nx) === cityOf(z) ? `Se abre <b>${ZONAS[nx].name}</b>. Puedes ir andando o en transporte.` : `¡Tienes las tres pegatinas de ${CIUDADES[cityOf(z)].name}! La maleta de Lucia apunta ahora a <b>${CIUDADES[cityOf(nx)].name}</b>: coge el tren en la estación.` : '¡Tienes las tres pegatinas de Florencia! La carta de Lucia es para <b>Nonno Gino</b>, en Trastevere: vuelve a Roma en tren y llévasela. Venecia llegará más adelante.']);
-  if (nx === 'trastevere' && S.level < 2) await say(['En Trastevere se habla de nivel <b>A2</b>. En el menú, «Mi nivel» tiene un examen para pasar de nivel cuando quieras.']); if (nx === 'duomo' && S.level < 3) await say(['En Florencia se habla de nivel <b>B1</b> o más. Puedes ir ya, o pasar antes el examen de tu nivel.']); return 'fin';
+  const nx = ORDEN[ORDEN.indexOf(z) + 1]; await say([nx ? cityOf(nx) === cityOf(z) ? `Se abre <b>${ZONAS[nx].name}</b>. ${z === 'sanmarco' ? 'Es una isla: se va en vaporetto.' : 'Puedes ir andando o en transporte.'}` : `¡Tienes las tres pegatinas de ${CIUDADES[cityOf(z)].name}! La maleta de Lucia apunta ahora a <b>${CIUDADES[cityOf(nx)].name}</b>: coge el tren en la estación.` : '¡Tienes las tres pegatinas de Venecia y el último carrete de Lucia! Llévalo a <b>Trastevere</b>, a casa de la signora Carla: allí sigue su cuarto oscuro.']);
+  if (nx === 'trastevere' && S.level < 2) await say(['En Trastevere se habla de nivel <b>A2</b>. En el menú, «Mi nivel» tiene un examen para pasar de nivel cuando quieras.']); if (nx === 'duomo' && S.level < 3) await say(['En Florencia se habla de nivel <b>B1</b> o más. Puedes ir ya, o pasar antes el examen de tu nivel.']); if (nx === 'rialto') await say(['💌 Y la carta de Lucia es para <b>Nonno Gino</b>, en Trastevere: puedes llevársela antes de ir a Venecia.']); return 'fin';
 }

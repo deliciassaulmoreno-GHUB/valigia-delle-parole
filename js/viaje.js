@@ -26,17 +26,18 @@ async function prendiTreno() {
 }
 const CHIACCHIERE = {
   firenze: [['Una passeggera', 'Si sieda dalla parte del finestrino: tra poco si vede l’Umbria.', 'Siéntese al lado de la ventanilla: dentro de poco se ve Umbría.'], ['Il controllore', 'Biglietti, prego! Ah, bella valigia. Non se ne fanno più così.', '¡Billetes, por favor! Ah, bonita maleta. Ya no se hacen así.'], ['Un passeggero', 'Io scendo ad Arezzo. Se passa di lì, assaggi la bistecca!', 'Yo me bajo en Arezzo. Si pasa por allí, ¡pruebe el chuletón!']],
+  venezia: [['Una passeggera', 'Guardi fuori: tra poco il treno cammina sull’acqua. È il ponte della Libertà.', 'Mire fuera: dentro de poco el tren camina sobre el agua. Es el puente de la Libertad.'], ['Il controllore', 'A Venezia non si scende di corsa: dopo la porta c’è il canale!', 'En Venecia no se baja corriendo: ¡después de la puerta está el canal!'], ['Un passeggero', 'Ci vado per lavoro, ma ogni volta mi si ferma il cuore.', 'Voy por trabajo, pero cada vez se me para el corazón.']],
   roma: [['Una passeggera', 'Torno a casa dopo tre mesi. Mi manca perfino il traffico!', 'Vuelvo a casa después de tres meses. ¡Echo de menos hasta el tráfico!'], ['Il controllore', 'Siamo in ritardo di dodici minuti. Praticamente in anticipo.', 'Llevamos doce minutos de retraso. Prácticamente, vamos adelantados.'], ['Un passeggero', 'Guardi, l’acquedotto! Vuol dire che siamo quasi arrivati.', '¡Mire, el acueducto! Quiere decir que ya casi hemos llegado.']],
 };
 async function viaggio(c, bin) {
-  const C = CIUDADES[c]; sfx('door'); await fadeTo(1); G.train = { t0: G.t, back: c === 'roma' }; G.scene = 'train'; await fadeTo(0);
+  const C = CIUDADES[c]; sfx('door'); await fadeTo(1); G.train = { t0: G.t, back: Object.keys(CIUDADES).indexOf(c) < Object.keys(CIUDADES).indexOf(cityOf(S.map)), sea: c === 'venezia' || cityOf(S.map) === 'venezia' }; G.scene = 'train'; await fadeTo(0);
   toast(`🚆 Binario ${bin} · In viaggio verso <b>${C.name}</b>`, 3000); await sleep(1400); await say([pick(CHIACCHIERE[c] || CHIACCHIERE.firenze)]); let seen = 0;
   for (;;) {
     const i = await choose(['🪟 Mirar por la ventanilla', '🔁 Repasar durante el viaje', `📍 Llegar a ${C.name}`], { prompt: [seen ? 'El tren sigue su camino.' : '¿Qué haces durante el viaje?'], cancel: false });
     if (i === 0) { seen++; await sleep(4200); } else if (i === 1) { seen++; if (dueList().length) await review(); else if (knownList().length >= 4) await round(weakFirst(knownList()).slice(0, 6).map(e => makeQ(e)), { title: 'En el tren' }); else await say(['Aún no hay nada que repasar.']); } else break;
   }
   await fadeTo(1); G.train = null; const [z, x, y] = C.llega; loadMap(z, x, y, 'down'); await fadeTo(0);
-  if (!S.flags['llega_' + c]) { S.flags['llega_' + c] = 1; save(); if (c === 'firenze') await say(['La maleta de Lucia cruje al bajar al andén. En una esquina aparece una pegatina borrosa: <b>FIRENZE, 1963</b>.', `🧭 ${cap1(objective().txt)}`]); }
+  if (!S.flags['llega_' + c]) { S.flags['llega_' + c] = 1; save(); if (c === 'firenze') await say(['La maleta de Lucia cruje al bajar al andén. En una esquina aparece una pegatina borrosa: <b>FIRENZE, 1963</b>.', `🧭 ${cap1(objective().txt)}`]); if (c === 'venezia') await say(['Fuera de la estación no hay calle: hay agua. En la maleta de Lucia asoma otra pegatina: <b>VENEZIA, 1966</b>.', `🧭 ${cap1(objective().txt)}`]); }
 }
 const cap1 = s => s[0].toUpperCase() + s.slice(1);
 
@@ -60,10 +61,15 @@ const trenS = () => pxSprite('treno', 228, 46, 114, 42, P => {
   }
   P.part().line(-60, -34, -54, -40, 'dark', .3, .6).line(-54, -40, -48, -34, 'dark', .3, .6).line(-59, -40, -49, -40, 'dark', .3, .6);
 });
+// Puente de la laguna: agua, estacas y Venecia a lo lejos
+function laguna(t) {
+  if (!TREN.laguna) { const P = new Px(520, H); P.rect(0, 74, 520, 30, 'laguna', (x, y, X, Y) => T5(y < 1 ? 1 : (X * 3 + Y * 7) % 23 < 4 && Y % 3 === 0 ? 4 : 3)); const c = P.canvas(), g = c.getContext('2d'), s = (n, w, d, o, x, k) => { const q = struct(n, w, d, o), z = document.createElement('canvas'); z.width = 260; z.height = 240; const h = z.getContext('2d'); blit(h, q, 20, 220); g.imageSmoothingEnabled = false; g.drawImage(z, x - 20 * k, 76 - 220 * k, z.width * k, 240 * k); }; s('casav', 6, 4, { n: 2, col: 'rosa' }, 60, .25); s('casav', 7, 4, { n: 3 }, 84, .25); s('campanile', 3, 3, {}, 122, .25); s('sanmarco', 14, 5, {}, 138, .25); s('casav', 6, 4, { n: 2, col: 'ocra' }, 196, .25); s('sangiorgio', 10, 3, {}, 300, .25); for (const [x, y] of [[30, 92], [170, 96], [262, 90], [390, 95], [470, 91]]) blit(g, propS('bricola'), x, y); TREN.laguna = c; }
+  const w = 520; for (let x = -Math.floor(t * .02 % w); x < W; x += w) ctx.drawImage(TREN.laguna, x, 0);
+}
 function drawTrain() {
   const T = G.train, t = G.t - T.t0; if (!TREN.cielo) { const P = new Px(W, H); paintSky(P, 0, 84, 'sky', 4); TREN.cielo = P.canvas(); } ctx.save(); if (T.back) { ctx.translate(W, 0); ctx.scale(-1, 1); }
   ctx.drawImage(TREN.cielo, 0, 0); const scroll = (k, v) => { const c = capa(k), w = c.width; let x = -Math.floor((t * v) % (w * 2)); for (let i = 0; x < W; i++, x += w) if (x + w > 0) { if (i & 1) { ctx.save(); ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(c, 0, 0); ctx.restore(); } else ctx.drawImage(c, x, 0); } };
-  scroll('lejos', .008); scroll('medio', .03); scroll('cerca', .11);
-  ctx.fillStyle = '#7d6f63'; ctx.fillRect(0, 100, W, 8); ctx.fillStyle = '#4c4038'; for (let x = -Math.floor(t * .2 % 8); x < W; x += 8) ctx.fillRect(x, 102, 4, 4); ctx.fillStyle = '#d9d4cc'; ctx.fillRect(0, 101, W, 1); ctx.fillStyle = '#6b8f45'; ctx.fillRect(0, 108, W, H - 108); ctx.fillStyle = '#84aa55'; for (let i = 0; i < 26; i++) { const y = 110 + i * 7 % 50, x = ((i * 53 - t * (.2 + (y - 108) * .004)) % (W + 20) + W + 20) % (W + 20) - 10; ctx.fillRect(Math.floor(x), y, 7, 1); }
+  if (T.sea) laguna(t); else { scroll('lejos', .008); scroll('medio', .03); scroll('cerca', .11); }
+  ctx.fillStyle = '#7d6f63'; ctx.fillRect(0, 100, W, 8); ctx.fillStyle = '#4c4038'; for (let x = -Math.floor(t * .2 % 8); x < W; x += 8) ctx.fillRect(x, 102, 4, 4); ctx.fillStyle = '#d9d4cc'; ctx.fillRect(0, 101, W, 1); ctx.fillStyle = T.sea ? '#409aa0' : '#6b8f45'; ctx.fillRect(0, 108, W, H - 108); if (T.sea) { ctx.fillStyle = '#b8a890'; for (let x = -Math.floor(t * .2 % 40); x < W; x += 40) ctx.fillRect(x, 108, 9, 14); ctx.fillStyle = '#2c7884'; for (let x = -Math.floor(t * .2 % 40); x < W; x += 40) ctx.fillRect(x, 122, 9, 2); } ctx.fillStyle = T.sea ? '#a4e0d4' : '#84aa55'; for (let i = 0; i < 26; i++) { const y = 110 + i * 7 % 50, x = ((i * 53 - t * (.2 + (y - 108) * .004)) % (W + 20) + W + 20) % (W + 20) - 10; ctx.fillRect(Math.floor(x), y, 7, 1); }
   blit(ctx, trenS(), 120, 102 + (Math.floor(t / 130) % 9 === 0 ? 1 : 0)); ctx.restore();
 }

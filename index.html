@@ -12,7 +12,7 @@
   <link rel="icon" href="img/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>La valigia delle parole</title>
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
   <script>
     // Si falta algún archivo, se dice y se ofrece arreglarlo, en vez de dejar la pantalla en negro
     function failBox(title, text, btn, fn) {
@@ -50,36 +50,41 @@
     <div class="dpad"><button data-k="up" class="u" aria-label="Arriba">▲</button><button data-k="left" class="l" aria-label="Izquierda">◀</button><button data-k="right" class="r" aria-label="Derecha">▶</button><button data-k="down" class="d" aria-label="Abajo">▼</button></div>
     <div class="abtn"><button data-k="start" class="m">MENÚ</button><button data-k="b" class="b">B</button><button data-k="a" class="a">A</button></div>
   </div>
-  <script src="js/pixel.js?v=2"></script>
-  <script src="js/vocab.js?v=2"></script>
-  <script src="js/vocab2.js?v=2"></script>
-  <script src="js/gramatica.js?v=2"></script>
-  <script src="js/gramatica2.js?v=2"></script>
-  <script src="js/ejercicios.js?v=2"></script>
-  <script src="js/ejercicios2.js?v=2"></script>
-  <script src="js/personajes.js?v=2"></script>
-  <script src="js/escenario.js?v=2"></script>
-  <script src="js/roma.js?v=2"></script>
-  <script src="js/firenze.js?v=2"></script>
-  <script src="js/historia.js?v=2"></script>
-  <script src="js/historia2.js?v=2"></script>
-  <script src="js/musica.js?v=2"></script>
-  <script src="js/motor.js?v=2"></script>
-  <script src="js/voz.js?v=2"></script>
-  <script src="js/hablar.js?v=2"></script>
-  <script src="js/banda.js?v=2"></script>
-  <script src="js/repaso.js?v=2"></script>
-  <script src="js/practica.js?v=2"></script>
-  <script src="js/bichos.js?v=2"></script>
-  <script src="js/mundo.js?v=2"></script>
-  <script src="js/viaje.js?v=2"></script>
-  <script src="js/guardado.js?v=2"></script>
-  <script src="js/menu.js?v=2"></script>
+  <script src="js/pixel.js?v=3"></script>
+  <script src="js/vocab.js?v=3"></script>
+  <script src="js/vocab2.js?v=3"></script>
+  <script src="js/vocab3.js?v=3"></script>
+  <script src="js/gramatica.js?v=3"></script>
+  <script src="js/gramatica2.js?v=3"></script>
+  <script src="js/gramatica3.js?v=3"></script>
+  <script src="js/ejercicios.js?v=3"></script>
+  <script src="js/ejercicios2.js?v=3"></script>
+  <script src="js/ejercicios3.js?v=3"></script>
+  <script src="js/personajes.js?v=3"></script>
+  <script src="js/escenario.js?v=3"></script>
+  <script src="js/roma.js?v=3"></script>
+  <script src="js/firenze.js?v=3"></script>
+  <script src="js/venezia.js?v=3"></script>
+  <script src="js/historia.js?v=3"></script>
+  <script src="js/historia2.js?v=3"></script>
+  <script src="js/historia3.js?v=3"></script>
+  <script src="js/musica.js?v=3"></script>
+  <script src="js/motor.js?v=3"></script>
+  <script src="js/voz.js?v=3"></script>
+  <script src="js/hablar.js?v=3"></script>
+  <script src="js/banda.js?v=3"></script>
+  <script src="js/repaso.js?v=3"></script>
+  <script src="js/practica.js?v=3"></script>
+  <script src="js/bichos.js?v=3"></script>
+  <script src="js/mundo.js?v=3"></script>
+  <script src="js/viaje.js?v=3"></script>
+  <script src="js/guardado.js?v=3"></script>
+  <script src="js/menu.js?v=3"></script>
   <script>
     if (missing || !window.valigiaOK) failBox();
     // sin conexión: solo en la versión publicada (o con ?sw para probarlo)
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || /[?&]sw\b/.test(location.search))) {
-      navigator.serviceWorker.register('sw.js?v=2').catch(function () { });
+      navigator.serviceWorker.register('sw.js?v=3').catch(function () { });
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });
     }
   </script>

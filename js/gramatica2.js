@@ -1,5 +1,5 @@
 'use strict';
-// Gramática de B1 a C2 (mismo formato que gramatica.js). Al final se arma el índice de todo lo que se aprende.
+// Gramática de B1 a C2 (mismo formato que gramatica.js).
 GRAMMAR.push(
   // ---------- B1 ----------
   G_('trapassato', 3, 'imprevisti', 'Trapassato prossimo: había hecho', 'Imperfecto de <b>avere</b> o <b>essere</b> + participio. Cuenta lo que ya había pasado antes de otra cosa. Con <b>essere</b> el participio concuerda.',
@@ -87,5 +87,3 @@ GRAMMAR.push(
     [['nombre', 'l’amare e l’essere amati'], ['nel', 'nell’uscire inciampò'], ['col', 'col passare del tempo'], ['pasado', 'l’averlo saputo prima']], 'Col passare degli anni, il ricordare diventa un’arte.', 'Con el paso de los años, recordar se vuelve un arte.',
     [['___ passare del tempo tutto si dimentica.', 'Col', 'Al', 'Per il che', 'Dal'], ['___ aprire la porta, vide la lettera.', 'Nell’', 'All’a', 'Con', 'Dell’'], ['L’___ detto la verità gli fece onore.', 'aver', 'avere stato', 'ha', 'avuto'], ['Tra il dire e il ___ c’è di mezzo il mare.', 'fare', 'fatto', 'facendo', 'fa'], ['Il suo continuo ___ dava fastidio.', 'lamentarsi', 'lamentando', 'lamentato', 'si lamenta']]),
 );
-const LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], TOP = 6;    // TOP: último nivel con contenido
-const ENTRY = {}; VOCAB.concat(GRAMMAR).forEach(e => (ENTRY[e.id] = e));

@@ -1,6 +1,6 @@
 # La valigia delle parole
 
-RPG para aprender **italiano desde el español** (nombre provisional). Heredas la maleta de tu tía abuela Lucia, fotógrafa: sus postales se han borrado y solo vuelven a leerse cuando entiendes sus palabras. Se viaja por **Roma** (Coliseo, centro y Trastevere) y **Florencia** (Duomo, Signoria y Oltrarno), unidas por tren.
+RPG para aprender **italiano desde el español** (nombre provisional). Heredas la maleta de tu tía abuela Lucia, fotógrafa: sus postales se han borrado y solo vuelven a leerse cuando entiendes sus palabras. Se viaja por **Roma** (Coliseo, centro y Trastevere), **Florencia** (Duomo, Signoria y Oltrarno) y **Venecia** (Rialto, San Marco y Burano), unidas por tren.
 
 HTML5 y JavaScript sin dependencias. Gráficos, música y textos son originales.
 
@@ -20,9 +20,9 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 
 ## Qué hay
 
-- **De A1 a C2**: 600 entradas de vocabulario (artículo, género, plural, ejemplo y notas de falsos amigos y consonantes dobles) y 55 fichas de gramática. A1 y A2 están en Roma; de B1 a C2, en Florencia. De B1 en adelante es un primer bloque por nivel (unas 300 palabras y 27 reglas en total), no el temario completo.
-- Seis zonas, trece misiones, seis retos, once escenas, catorce lecturas y escuchas, y encuentros con animales ladrones de palabras.
-- Trenes: anuncio de estación para entender (hora, vía, retraso) y viaje con ventanilla o repaso. Florencia se abre con las pegatinas de Roma o desde B1.
+- **De A1 a C2**: 901 entradas de vocabulario (artículo, género, plural, ejemplo y notas de falsos amigos y consonantes dobles) y 79 fichas de gramática. A1 y A2 están en Roma; de B1 a C2, en Florencia y Venecia. De B1 en adelante hay dos bloques por nivel (unas 600 palabras y 51 reglas en total), no el temario completo.
+- Nueve zonas, veinte misiones, nueve retos, 17 escenas, 22 lecturas y escuchas, y encuentros con animales ladrones de palabras.
+- Trenes: anuncio de estación para entender (hora, vía, retraso) y viaje con ventanilla o repaso. Florencia se abre con las pegatinas de Roma y Venecia con las de Florencia; desde B1, las dos.
 - Prueba de nivel prudente (10 de 12 para subir) y examen de cada nivel.
 - Repaso con intervalos crecientes por palabra, palabras que se resisten y respuestas escritas (en A1, solo como extra).
 - Hablar en voz alta: modelo, grabación, comparación y autovaloración. Fallar nunca quita lo aprendido.
@@ -37,8 +37,8 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 
 | Archivo | Contenido |
 |---|---|
-| `js/vocab.js`, `gramatica.js`, `ejercicios.js` (A1–A2) y `vocab2.js`, `gramatica2.js`, `ejercicios2.js` (B1–C2) | Palabras, reglas, verbos, prueba de nivel |
-| `js/roma.js`, `historia.js`; `firenze.js`, `historia2.js` | Mapas, gente, retos; misiones, escenas, textos |
+| `js/vocab.js`, `gramatica.js`, `ejercicios.js` (A1–A2) y los terminados en `2` y `3` (B1–C2) | Palabras, reglas, verbos, prueba de nivel |
+| `js/roma.js`, `historia.js`; `firenze.js`, `historia2.js`; `venezia.js`, `historia3.js` | Mapas, gente, retos; misiones, escenas, textos |
 | `js/viaje.js` | Trenes |
 | `js/pixel.js`, `personajes.js`, `escenario.js`, `bichos.js` | Dibujo |
 | `js/motor.js`, `mundo.js`, `practica.js`, `repaso.js`, `hablar.js`, `voz.js`, `banda.js`, `guardado.js`, `menu.js` | Motor |

@@ -165,7 +165,7 @@ async function placement() {
     const Q = shuffle(TEST[L]).slice(0, 12); let ko = 0; for (let i = 0; i < 12 && ko < 3; i++) { const [p, ...o] = Q[i], r = await askQ({ prompt: `Prueba de nivel · pregunta ${++total}`, big: p, opts: o }, { full: true, quiet: true, dontKnow: true }); if (!r.ok) ko++; }
     if (ko >= 3) break; pass = L;
   }
-  const lv = Math.min(TOP, pass + 1), T = pass === 0 ? ['A1', 'Empiezas desde el principio, con calma y con todo traducido.'] : [LEVELS[lv], `Lo de ${pass === 1 ? 'A1' : `A1 a ${LEVELS[pass]}`} se da por sabido y te lo iremos preguntando poco a poco para asegurarnos.${lv >= 3 ? ' En Florencia está lo de tu nivel: el tren ya está abierto.' : ''}`];
+  const lv = Math.min(TOP, pass + 1), T = pass === 0 ? ['A1', 'Empiezas desde el principio, con calma y con todo traducido.'] : [LEVELS[lv], `Lo de ${pass === 1 ? 'A1' : `A1 a ${LEVELS[pass]}`} se da por sabido y te lo iremos preguntando poco a poco para asegurarnos.${lv >= 3 ? ' En Florencia y en Venecia está lo de tu nivel: los trenes ya están abiertos.' : ''}`];
   await info('card', `<div class="ctitle">Resultado de la prueba</div><div class="big">${T[0]}</div><div class="mean">${T[1]}</div><div class="note">Es solo un punto de partida: se puede cambiar en «Mi nivel».</div>`); let l = lv;
   if (lv > 1 && await choose([`Empezar en ${LEVELS[lv]} (recomendado)`, 'Prefiero empezar en A1'], { prompt: ['¿Dónde quieres empezar?'], cancel: false, cls: 'wide' }) === 1) l = 1; setLevel(l); return l;
 }

@@ -125,4 +125,4 @@ ORDEN.forEach(armarMapa);
 const CIUDADES = { roma: { name: 'Roma', st: 'Roma Trastevere', lvl: 2, zonas: ['colosseo', 'centro', 'trastevere'], llega: ['trastevere', 23, 28] } }, cityOf = id => Object.keys(CIUDADES).find(c => CIUDADES[c].zonas.includes(id));
 
 // Italia: lo que hay y lo que vendrá (longitud, latitud)
-const ITALIA = [['roma', 'Roma', 'Roma', 12.5, 41.9, 1], ['firenze', 'Firenze', 'Florencia', 11.25, 43.77, 1], ['venezia', 'Venezia', 'Venecia', 12.33, 45.44], ['milano', 'Milano', 'Milán', 9.19, 45.46], ['napoli', 'Napoli', 'Nápoles', 14.25, 40.85], ['palermo', 'Palermo', 'Palermo', 13.36, 38.12]];
+const ITALIA = [['roma', 'Roma', 'Roma', 12.5, 41.9, 1], ['firenze', 'Firenze', 'Florencia', 11.25, 43.77, 1], ['venezia', 'Venezia', 'Venecia', 12.33, 45.44, 1], ['milano', 'Milano', 'Milán', 9.19, 45.46], ['napoli', 'Napoli', 'Nápoles', 14.25, 40.85], ['palermo', 'Palermo', 'Palermo', 13.36, 38.12]];
