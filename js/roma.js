@@ -4,7 +4,7 @@
 //  Suelo: . hierba  , hierba alta  l césped  f flores  = tierra  s adoquín romano  g travertino
 //   p empedrado  c acera  w grava  a asfalto  x y pasos de peatones  b puente  e escalones  ~ agua
 //  Lógica: # sólido  D puerta  S cartel
-//  Para añadir una ciudad: otra función en PLANTAS, su ficha en ZONAS y su sitio en ITALIA.
+//  Para añadir una ciudad: un archivo como firenze.js (planta, fichas, retos, carteles y estación).
 // ============================================================
 const WALK = '.,=pBfZkclwatbexynsg';
 class MB {
@@ -119,8 +119,10 @@ const CARTELES = {
   mercato: ['Mercato rionale. Tutti i giorni, tranne la domenica.', 'Mercado del barrio. Todos los días, menos el domingo.'],
   bocca: ['La Bocca della Verità. Dicono che morde i bugiardi.', 'La Boca de la Verdad. Dicen que muerde a los mentirosos.'],
 };
-const MAPS = {};
-for (const id of ORDEN) { const l = PLANTAS[id](), z = ZONAS[id]; MAPS[id] = { id, tiles: l.til.map(r => r.join('')), gnd: l.gnd, trees: l.trees, props: l.props, bld: l.bld, sea: l.sea, doors: l.doors, signs: l.signs, exits: l.exits, arrive: l.arrive, npcs: z.npcs.map(n => ({ ...n, x: l.npc[n.id][0], y: l.npc[n.id][1], dir: l.npc[n.id][2] })) }; }
+const MAPS = {}, armarMapa = id => { const l = PLANTAS[id](), z = ZONAS[id]; MAPS[id] = { id, tiles: l.til.map(r => r.join('')), gnd: l.gnd, trees: l.trees, props: l.props, bld: l.bld, sea: l.sea, doors: l.doors, signs: l.signs, exits: l.exits, arrive: l.arrive, npcs: z.npcs.map(n => ({ ...n, x: l.npc[n.id][0], y: l.npc[n.id][1], dir: l.npc[n.id][2] })) }; };
+ORDEN.forEach(armarMapa);
+// Ciudades: sus zonas, el nivel con el que se entra directamente y la estación (zona, casilla de llegada)
+const CIUDADES = { roma: { name: 'Roma', st: 'Roma Trastevere', lvl: 2, zonas: ['colosseo', 'centro', 'trastevere'], llega: ['trastevere', 23, 28] } }, cityOf = id => Object.keys(CIUDADES).find(c => CIUDADES[c].zonas.includes(id));
 
 // Italia: lo que hay y lo que vendrá (longitud, latitud)
-const ITALIA = [['roma', 'Roma', 'Roma', 12.5, 41.9, 1], ['firenze', 'Firenze', 'Florencia', 11.25, 43.77], ['venezia', 'Venezia', 'Venecia', 12.33, 45.44], ['milano', 'Milano', 'Milán', 9.19, 45.46], ['napoli', 'Napoli', 'Nápoles', 14.25, 40.85], ['palermo', 'Palermo', 'Palermo', 13.36, 38.12]];
+const ITALIA = [['roma', 'Roma', 'Roma', 12.5, 41.9, 1], ['firenze', 'Firenze', 'Florencia', 11.25, 43.77, 1], ['venezia', 'Venezia', 'Venecia', 12.33, 45.44], ['milano', 'Milano', 'Milán', 9.19, 45.46], ['napoli', 'Napoli', 'Nápoles', 14.25, 40.85], ['palermo', 'Palermo', 'Palermo', 13.36, 38.12]];

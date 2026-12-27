@@ -92,5 +92,3 @@ const GRAMMAR = [
     [['-are', 'parlando'], ['-ere, -ire', 'leggendo, dormendo'], ['irregulares', 'facendo, bevendo, dicendo'], ['stare per', 'sto per uscire']], 'Il bambino sta ridendo e la nonna sta per piangere.', 'El niño se está riendo y la abuela está a punto de llorar.',
     [['Che cosa ___ facendo? (tu)', 'stai', 'sei', 'hai', 'estai'], ['Sto ___ un libro.', 'leggendo', 'leggiendo', 'leggando', 'legendo'], ['Il treno sta ___ partire!', 'per', 'a', 'da', 'di'], ['Loro stanno ___.', 'dormendo', 'dormindo', 'dormiendo', 'dormando'], ['Che cosa stai ___?', 'facendo', 'fando', 'faciendo', 'facando']]),
 ];
-const LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'], TOP = 2;    // TOP: último nivel con contenido
-const ENTRY = {}; VOCAB.concat(GRAMMAR).forEach(e => (ENTRY[e.id] = e));

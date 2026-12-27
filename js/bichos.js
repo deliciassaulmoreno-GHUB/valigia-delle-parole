@@ -34,6 +34,14 @@ const BICHOS = {
     P.part().cap(2, -7, -3, 0, 2.6, 2, 'leaf').cap(8, -8, 9, 0, 2.6, 2, 'leaf');
   } },
 };
+BICHOS.cinghiale = { it: 'il cinghiale curioso', es: 'el jabalí curioso', art(P) {
+  P.line(24, -20, 30, -26, 'wood', .4, .9).line(30, -26, 28, -30, 'wood', .4, .7); P.cap(14, -8, 15, 0, 3.4, 2.4, 'wood', { b: -.15 }).cap(-4, -8, -5, 0, 3.4, 2.4, 'wood', { b: -.15 });
+  P.part().ell(7, -19, 20, 14, 'wood', { b: -.05, tex: (x, y, a, b, X, Y) => (X * 3 + Y) % 7 < 1 ? .2 : (X + Y * 2) % 9 < 1 ? -.2 : 0 }); for (let x = -10; x < 22; x += 4) P.poly([[x - 1, -29 - Math.sin((x + 12) / 11) * 4], [x + 2, -36 - Math.sin((x + 12) / 11) * 3], [x + 4, -29 - Math.sin((x + 12) / 11) * 4]], 'dark', { l: T5(2) });
+  P.part().cap(6, -8, 7, 0, 3.6, 2.8, 'wood').cap(20, -9, 21, 0, 3.6, 2.8, 'wood'); for (const x of [6, 20]) P.rect(x - 2, -2, 6, 2, 'black', T5(1));
+  P.part().poly([[-10, -32], [-6, -45], [0, -31]], 'wood').poly([[-8, -33], [-5.5, -40], [-2.5, -32]], 'rosa', { l: T5(2) }).ell(-13, -23, 13, 11, 'wood', { tex: (x, y, a, b, X, Y) => (X * 2 + Y) % 8 < 1 ? .18 : 0 }); P.part().cap(-20, -19, -29, -16, 6.5, 5, 'wood', { b: .12 }).ell(-33, -16, 3, 5, 'rosa', { b: -.05 }).dot(-34, -18, 'black', .1).dot(-34, -14, 'black', .1);
+  P.part().poly([[-26, -12], [-28, -20], [-23, -12]], 'white', { l: T5(4) }); P.part().ell(-15, -28, 3.6, 4, 'white', { k: 0, b: .35 }).rect(-17, -30, 2.4, 5, 'black', 0).dot(-16, -30, 'white', .95); P.part().poly([[-30, -9], [-16, -11], [-15, -4], [-29, -2]], 'crema', { l: T5(4) }).rect(-27, -8, 9, 1, 'dark', T5(1)).rect(-27, -5, 6, 1, 'dark', T5(1));
+} };
+const BICHOS_DE = { roma: ['gatto', 'piccione', 'lucertola'], firenze: ['cinghiale', 'cinghiale', 'piccione', 'lucertola'] };
 const bichoS = k => pxSprite('bicho_' + k, 74, 56, 38, 52, BICHOS[k].art);
 const bgCache = {};
 // Cielo, monumento de la zona al fondo y suelo de adoquines
@@ -46,6 +54,9 @@ function backdrop(id) {
   if (id === 'title') { at('colosseo', 16, 6, {}, -6, 98); blit(g, umbrellaPine(), 214, 112); blit(g, cypress(), 184, 108); blit(g, umbrellaPine(), 22, 124); }
   else if (id === 'colosseo') { at('colosseo', 16, 6, {}, -8, 92); blit(g, umbrellaPine(), 220, 96); }
   else if (id === 'centro') { at('palazzo', 6, 4, { n: 3, col: 'ocra' }, -30, 90); at('trevi', 13, 4, {}, 50, 92); at('palazzo', 4, 4, { n: 3, col: 'rosa' }, 214, 92); }
+  else if (id === 'duomo') { at('casaf', 4, 4, { n: 2, col: 'ocra' }, -26, 90); at('battistero', 6, 3, {}, 128, 92); at('casaf', 4, 4, { n: 3, col: 'crema' }, 224, 90); blit(g, cypress(), 116, 94); at('casaf', 5, 4, { n: 1, col: 'rosa', torre: 1 }, 38, 90); }
+  else if (id === 'signoria') { at('loggia', 7, 3, {}, -14, 92); at('casaf', 6, 4, { n: 1, col: 'ocra' }, 98, 90); at('casaf', 6, 4, { n: 2, col: 'crema', torre: 1 }, 194, 90); blit(g, propS('david'), 150, 94); }
+  else if (id === 'oltrarno') { at('orafi', 10, 3, {}, 88, 92); at('casaf', 5, 4, { n: 2, col: 'ocra' }, -16, 90); blit(g, cypress(), 74, 94); blit(g, cypress(), 84, 96); }
   else { at('palazzo', 6, 4, { n: 3, col: 'ocra' }, -20, 90); at('palazzo', 7, 4, { n: 2, col: 'rosa', hiedra: 1 }, 76, 90); at('palazzo', 6, 4, { n: 3, col: 'crema' }, 188, 90); }
   if (!dusk) { g.fillStyle = 'rgba(30,20,50,.12)'; g.beginPath(); g.ellipse(176, 92, 44, 9, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(58, 118, 40, 8, 0, 0, 7); g.fill(); }
   return (bgCache[id] = cvs);

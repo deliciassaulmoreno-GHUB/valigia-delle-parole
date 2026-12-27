@@ -320,9 +320,12 @@ piangere|||llorar|Il bambino ha pianto tutta la notte.|El niño ha llorado toda 
 ridere|||reír|Mi hai fatto ridere.|Me has hecho reír.
 `;
 const VOCAB = [];
-{ let tema = '', L = 1; const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, '_');
-  for (const l of VOCAB_TEXT.trim().split('\n')) {
+function addVocab(text) {
+  let tema = '', L = 1; const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, '_');
+  for (const l of text.trim().split('\n')) {
     if (l[0] === '@') { const [t, n] = l.slice(1).split(' '); tema = t; L = +n; continue; }
     const [it, pl, g, es, ex, exEs, nt = ''] = l.split('|'), m = nt.match(/^([!2·]*)(.*)$/s);
-    VOCAB.push({ id: 'w_' + slug(it), cat: 'word', it, pl: pl && pl !== it ? pl : pl || '', g, es, ex, exEs, note: m[2], falso: m[1].includes('!'), doble: m[1].includes('2'), tema, lvl: L });
-  } }
+    VOCAB.push({ id: 'w_' + slug(it), cat: 'word', it, pl: pl || '', g, es, ex, exEs, note: m[2], falso: m[1].includes('!'), doble: m[1].includes('2'), tema, lvl: L });
+  }
+}
+addVocab(VOCAB_TEXT);

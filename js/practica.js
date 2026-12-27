@@ -104,7 +104,9 @@ async function review() { const L = dueBatch(12, 7); if (!L.length) { const n = 
 const poolWords = f => { const k = knownList(e => isWord(e) && f(e)); return k.length >= 6 ? k : VOCAB.filter(e => e.lvl === 1 && f(e)); }, lvlOK = e => e.lvl <= S.level;
 const gramQs = (ids, n) => shuffle(GRAMMAR.filter(g => ids.includes(g.id) && (lvlOK(g) || S.known[g.id])).flatMap(g => g.qs.map(q => [g, q]))).slice(0, n).map(([g, [s, ok, ...bad]]) => ({ prompt: g.title, big: esc(s).replace('___', '<b class="gap">_____</b>'), opts: [ok, ...bad].map(esc), explain: g.es, after: s.replace('___', ok).replace(/’ /g, '’') }));
 const PP = ['io', 'tu', 'lui', 'lei', 'noi', 'loro'], AI = [0, 1, 2, 2, 3, 5];
+function formasQ() { const f = pick(FORMAS.filter(lvlOK)), i = rnd(6), all = FORMAS.filter(x => x.inf === f.inf && x !== f).map(x => x.p[i]), v = VERBS.find(x => x.inf === f.inf), bad = shuffle([...new Set([...f.p, ...all, ...(v ? [v.p[i]] : [])])].filter(x => x !== f.p[i])).slice(0, 3); return { prompt: `${f.t} de <b>${f.inf}</b> (${f.es})`, big: `${PERS[i]} <b class="gap">_____</b>`, opts: [f.p[i], ...bad], explain: f.p.join(' · '), after: `${PERS[i].split(' /')[0]} ${f.p[i]}` }; }
 function conjQ() {
+  if (S.level >= 3 && Math.random() < .6) return formasQ();
   const past = S.level >= 2 && Math.random() < .5, v = pick(VERBS.filter(x => x.lvl <= S.level && !(past && ['potere', 'dovere', 'volere', 'sapere'].includes(x.inf))));
   if (!past) { const i = rnd(6), bad = shuffle([...new Set(v.p)].filter(x => x !== v.p[i])).slice(0, 3); return { prompt: `Presente de <b>${v.inf}</b> (${v.es})`, big: `${PERS[i]} <b class="gap">_____</b>`, opts: [v.p[i], ...bad], explain: v.p.join(' · '), after: `${PERS[i].split(' /')[0]} ${v.p[i]}` }; }
   const i = rnd(6), E = v.aux === 'essere', end = E ? ['o/a', 'o/a', 'o', 'a', 'i', 'i'][i] : 'o', st = v.part.slice(0, -1), f = (A, e) => `${A[AI[i]]} ${st}${e}`, A = E ? ESSERE : AVERE, B = E ? AVERE : ESSERE, ok = f(A, end), w = E ? [f(B, 'o'), f(A, i === 3 ? 'o' : i > 3 ? 'o' : i === 2 ? 'a' : 'i'), `${ESSERE[AI[(i + 2) % 6]]} ${st}${end}`] : [f(B, 'o'), `${AVERE[AI[(i + 2) % 6]]} ${st}o`, `${AVERE[AI[i]]} ${v.inf}`];
@@ -116,6 +118,7 @@ const DRILLS = {
   doppie: { btn: '🎯 Jugar: consonantes dobles', title: 'Consonantes dobles', make: n => shuffle(DOPPIE).slice(0, n).map(([a, ea, b, eb]) => { const f = Math.random() < .5, [x, ex, y, ey] = f ? [a, ea, b, eb] : [b, eb, a, ea], why = `<b>${x}</b> = ${ex} · <b>${y}</b> = ${ey}. La doble se pronuncia más larga.`; return canHear() ? { prompt: 'Escucha bien. ¿Cuál es?', auto: 1, speak: x, opts: [`${x} <small>${ex}</small>`, `${y} <small>${ey}</small>`], explain: why, after: x } : { prompt: '¿Cómo se escribe?', big: esc(ex), opts: [x, y], explain: why, after: x }; }) },
   falsi: { btn: '🎯 Jugar: falsos amigos', title: 'Falsos amigos', make: n => shuffle(FALSI.filter(lvlOK)).slice(0, n).map(f => ({ prompt: `¿Qué significa <b>${esc(f.w)}</b> aquí?`, big: esc(f.s), speak: f.s, opts: f.o.map(esc), explain: `<b>${esc(f.w)}</b> = ${esc(f.o[0])}, no «${esc(f.o[1])}».`, after: f.s })) },
   prep: { btn: '🎯 Jugar: preposiciones', title: 'Preposiciones', make: n => gramQs(['g_prep', 'g_prep_art', 'g_ci', 'g_ce'], n) },
+  modi: { btn: '🎯 Jugar: los modos del verbo', title: 'Congiuntivo e compagnia', make: n => S.level >= 3 ? Array.from({ length: n }, formasQ) : Array.from({ length: n }, conjQ) },
   verbi: { title: 'Conjugar verbos', make: n => Array.from({ length: n }, conjQ) },
   ordina: { title: 'Ordenar frases', make: n => { const f = e => { const k = e.ex.split(' ').length; return k >= 4 && k <= 8 && !/[.!?] \S/.test(e.ex); }; return shuffle(poolWords(f)).slice(0, n).map(tilesQ); } },
   scrivi: { title: 'Escribir', make: n => weakFirst(knownList(canWrite)).slice(0, n * 2).sort(() => Math.random() - .5).slice(0, n).map(e => makeQ(e, 'w')) },
@@ -141,7 +144,7 @@ async function stuckMenu() { const L = stuckList().slice(0, 4); for (const e of 
 const textOpen = t => !t.card || hasSticker(t.card);
 async function textos() {
   for (;;) {
-    const T = TEXTOS.filter(t => t.lvl <= Math.max(S.level, 1) || (t.card && textOpen(t))), i = await choose(T.map(t => `${t.k === 'E' ? '🎧' : '📮'} ${textOpen(t) ? t.title : 'Postal borrada'} ${S.reads[t.id] ? '✓' : ''}<small>${textOpen(t) ? `A${t.lvl}` : `Consigue la pegatina de ${ZONAS[t.card].name}`}</small>`), { cls: 'menu wide' }); if (i < 0) return;
+    const T = TEXTOS.filter(t => t.lvl <= Math.max(S.level, 1) || (t.card && textOpen(t))), i = await choose(T.map(t => `${t.k === 'E' ? '🎧' : '📮'} ${textOpen(t) ? t.title : 'Postal borrada'} ${S.reads[t.id] ? '✓' : ''}<small>${textOpen(t) ? LEVELS[t.lvl] : `Consigue la pegatina de ${ZONAS[t.card].name}`}</small>`), { cls: 'menu wide' }); if (i < 0) return;
     if (!textOpen(T[i])) toast('✉️ La tinta está borrada todavía.'); else await leerTexto(T[i]);
   }
 }
@@ -158,21 +161,21 @@ async function leerTexto(t) {
 // Doce preguntas por escalón y diez aciertos para pasar; se para al tercer fallo. Es prudente: ante la duda, el nivel de abajo.
 async function placement() {
   let pass = 0, total = 0;
-  for (const L of [1, 2, 3]) {
+  for (const L of [1, 2, 3, 4, 5]) {
     const Q = shuffle(TEST[L]).slice(0, 12); let ko = 0; for (let i = 0; i < 12 && ko < 3; i++) { const [p, ...o] = Q[i], r = await askQ({ prompt: `Prueba de nivel · pregunta ${++total}`, big: p, opts: o }, { full: true, quiet: true, dontKnow: true }); if (!r.ok) ko++; }
     if (ko >= 3) break; pass = L;
   }
-  const lv = Math.min(TOP, pass + 1), T = pass === 0 ? ['A1', 'Empiezas desde el principio, con calma y con todo traducido.'] : pass === 1 ? ['A2', 'Las palabras de A1 se dan por sabidas y te las iremos preguntando estos días para asegurarnos.'] : ['A2', `Has superado también las preguntas de A2${pass > 2 ? ' y de B1' : ''}, pero el juego enseña de momento hasta A2: te servirá para afianzar y practicar hablando.`];
+  const lv = Math.min(TOP, pass + 1), T = pass === 0 ? ['A1', 'Empiezas desde el principio, con calma y con todo traducido.'] : [LEVELS[lv], `Lo de ${pass === 1 ? 'A1' : `A1 a ${LEVELS[pass]}`} se da por sabido y te lo iremos preguntando poco a poco para asegurarnos.${lv >= 3 ? ' En Florencia está lo de tu nivel: el tren ya está abierto.' : ''}`];
   await info('card', `<div class="ctitle">Resultado de la prueba</div><div class="big">${T[0]}</div><div class="mean">${T[1]}</div><div class="note">Es solo un punto de partida: se puede cambiar en «Mi nivel».</div>`); let l = lv;
   if (lv > 1 && await choose([`Empezar en ${LEVELS[lv]} (recomendado)`, 'Prefiero empezar en A1'], { prompt: ['¿Dónde quieres empezar?'], cancel: false, cls: 'wide' }) === 1) l = 1; setLevel(l); return l;
 }
-// Al entrar en A2, lo de A1 queda como ★★★ y sus repasos se reparten en dos semanas
-function setLevel(l) { S.level = l; if (l >= 2) for (const e of ALL.filter(x => x.lvl < l && !S.known[x.id])) S.known[e.id] = { m: 3, ok: 0, ko: 0, due: dueIn(1 + rnd(14)) }; save(); }
+// Al subir, lo de los niveles anteriores queda como ★★★ y sus repasos se reparten: dos semanas por cada nivel
+function setLevel(l) { S.level = l; if (l >= 2) for (const e of ALL.filter(x => x.lvl < l && !S.known[x.id])) S.known[e.id] = { m: 3, ok: 0, ko: 0, due: dueIn(1 + rnd(14 * (l - 1))) }; save(); }
 const levelProg = l => { const L = ALL.filter(e => e.lvl === l); return { n: L.length, k: L.filter(e => S.known[e.id]).length, s: L.filter(e => mastery(e.id) >= 3).length }; }, examReady = () => { const p = levelProg(S.level); return p.s >= p.n * .6; };
 async function levelExam() {
-  const l = S.level, L = shuffle(ALL.filter(e => e.lvl === l)), P = [...L.filter(isWord).slice(0, 13), ...L.filter(e => !isWord(e)).slice(0, 7)]; let ok = 0; const Q = shuffle(P), bad = [];
+  const l = S.level, L = shuffle(ALL.filter(e => e.lvl === l)), g = L.filter(e => !isWord(e)).slice(0, 7), P = [...L.filter(isWord).slice(0, 20 - g.length), ...g]; let ok = 0; const Q = shuffle(P), bad = [];
   await say([`Examen de nivel <b>${LEVELS[l]}</b>: 20 preguntas sin ayudas. Se aprueba con 16. Si no sale, no pierdes nada y puedes repetirlo.`]);
   for (let i = 0; i < Q.length; i++) { const q = makeQ(Q[i]), r = await askQ(q, { full: true, quiet: true, header: `<div class="prog">Examen ${LEVELS[l]} · ${i + 1} de 20<div class="pbar"><i style="width:${i * 5}%"></i></div></div>` }); if (r.ok) ok++; else bad.push(Q[i]); }
   const pass = ok >= 16; sfx(pass ? 'stamp' : 'ko'); if (pass) S.flags['exam' + l] = 1; await info('card', `<div class="ctitle">Examen ${LEVELS[l]}</div><div class="big">${ok}/20</div><div class="mean">${pass ? 'Promosso! ¡Aprobado!' : 'Todavía no: repasa esto y vuelve a intentarlo.'}</div><div class="miss">${bad.map(e => `<div><b>${esc(e.it || e.title)}</b></div>`).join('')}</div>`);
-  if (pass && l < TOP) { setLevel(l + 1); await say([`¡Pasas a <b>${LEVELS[l + 1]}</b>! La gente te enseñará cosas nuevas, y las traducciones ahora se piden pulsando.`]); } else if (pass) await say(['Has terminado todo el italiano que enseña esta versión. B1 llegará más adelante; los repasos siguen para que no se te olvide.']); save();
+  if (pass && l < TOP) { setLevel(l + 1); await say([`¡Pasas a <b>${LEVELS[l + 1]}</b>! La gente te enseñará cosas nuevas, y las traducciones ahora se piden pulsando.`]); } else if (pass) await say(['Has terminado todo el italiano que enseña esta versión, hasta C2. Complimenti! Los repasos siguen para que no se te olvide.']); save();
 }

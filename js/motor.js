@@ -170,7 +170,7 @@ fit();
 let lastT = performance.now();
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(50, now - lastT); lastT = now; G.t += dt; pollPad(); guardFrame(() => drawScene(dt)); octx.drawImage(cv, 0, 0, W * K, H * K); }
 function drawScene(dt) {
-  if (G.scene === 'map' && G.map) { updateMap(dt); drawMap(); } else if (G.scene === 'battle' && G.battle) drawBattle(); else if (G.scene === 'title') drawTitle();
+  if (G.scene === 'map' && G.map) { updateMap(dt); drawMap(); } else if (G.scene === 'battle' && G.battle) drawBattle(); else if (G.scene === 'train' && G.train) drawTrain(); else if (G.scene === 'title') drawTitle();
   if (G.flash) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   if (G.wipe > 0) { ctx.fillStyle = '#000'; const w = Math.round(W * G.wipe); for (let y = 0, i = 0; y < H; y += 8, i++) ctx.fillRect(i & 1 ? W - w : 0, y, w, 8); }
   if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, W, H); }

@@ -1,0 +1,69 @@
+'use strict';
+// ============================================================
+//  TRENES: de una ciudad a otra, con el anuncio de la estación, retrasos y ventanilla
+// ============================================================
+const cityOpen = c => isOpen(CIUDADES[c].zonas[0]);
+async function stazione() {
+  for (;;) {
+    const i = await choose(['🚆 Coger un tren', '🎫 Hablar en la taquilla <small>escena</small>', '🗺 Ver el mapa de Italia', '👋 Salir'], { prompt: ['Altavoz', 'Benvenuti in stazione.', 'Bienvenidos a la estación.'] });
+    if (i === 0) { if (await prendiTreno()) return; } else if (i === 1) await runEscena('biglietteria'); else if (i === 2) await italia(); else return;
+  }
+}
+// Un anuncio al azar y una pregunta sobre lo que se ha oído. Fallar no cuesta nada: se repite.
+function annuncio(dest) {
+  const h = 6 + rnd(15), m = pick([5, 10, 15, 20, 25, 30, 35, 40]), bin = 1 + rnd(16), rit = pick([5, 10, 15, 20, 40, 60]), hh = (a, b) => `${a}:${String(b).padStart(2, '0')}`, late = hh(h + Math.floor((m + rit) / 60), (m + rit) % 60);
+  const it = `Il treno regionale per ${dest}, delle ore ${h} e ${m}, partirà dal binario ${bin}, con un ritardo di ${rit} minuti. Ci scusiamo per il disagio.`, es = `El tren regional a ${dest}, de las ${hh(h, m)}, saldrá de la vía ${bin} con un retraso de ${rit} minutos. Disculpen las molestias.`;
+  const near = (v, L) => shuffle([...new Set(L)].filter(x => x !== v)).slice(0, 3), num = (v, p) => [v, ...near(v, p)];
+  const [prompt, opts] = pick([['¿De qué vía sale?', num(bin, [bin + 1, bin + 10, Math.max(1, bin - 1), rit, m, bin + 3]).map(x => `Binario ${x}`)], ['¿Cuánto retraso lleva?', num(rit, [5, 10, 15, 20, 40, 60, 50]).map(x => `${x} minuti`)], ['¿A qué hora saldrá de verdad?', num(late, [hh(h, m), hh(h + 1, m), hh(h - 1, (m + rit) % 60), hh(h, (m + 5) % 60), hh(h + 2, (m + rit) % 60)])]]);
+  return { it, es, bin, q: { prompt, auto: 1, speak: it, ...(canHear() ? {} : { big: `<span class="anun">${esc(it)}</span>` }), opts, explain: `${canHear() ? esc(it) + '<br>' : ''}<small>${esc(es)}</small>`, after: it } };
+}
+async function prendiTreno() {
+  const here = cityOf(S.map), L = Object.keys(CIUDADES).filter(c => c !== here), i = await choose([...L.map(c => `${cityOpen(c) ? '🚆' : '🔒'} ${CIUDADES[c].name}`), '👋 Todavía no'], { prompt: ['Altavoz', 'Dove desidera andare?', '¿Adónde desea ir?'] });
+  if (i < 0 || i >= L.length) return false; const c = L[i], C = CIUDADES[c]; if (!cityOpen(c)) { await say(lockMsg(C.zonas[0])); return false; }
+  await say([canHear() ? '📢 Atención al anuncio: escucha bien la hora, la vía y el retraso.' : '📢 Fíjate en el anuncio.']); const A = annuncio(C.st);
+  for (let t = 0; t < 3; t++) { const r = await askQ({ ...A.q, opts: A.q.opts }, { full: true }); if (r.ok) break; if (t < 2) await say([['Altavoz', A.it, A.es]]); }
+  await viaggio(c, A.bin); return true;
+}
+const CHIACCHIERE = {
+  firenze: [['Una passeggera', 'Si sieda dalla parte del finestrino: tra poco si vede l’Umbria.', 'Siéntese al lado de la ventanilla: dentro de poco se ve Umbría.'], ['Il controllore', 'Biglietti, prego! Ah, bella valigia. Non se ne fanno più così.', '¡Billetes, por favor! Ah, bonita maleta. Ya no se hacen así.'], ['Un passeggero', 'Io scendo ad Arezzo. Se passa di lì, assaggi la bistecca!', 'Yo me bajo en Arezzo. Si pasa por allí, ¡pruebe el chuletón!']],
+  roma: [['Una passeggera', 'Torno a casa dopo tre mesi. Mi manca perfino il traffico!', 'Vuelvo a casa después de tres meses. ¡Echo de menos hasta el tráfico!'], ['Il controllore', 'Siamo in ritardo di dodici minuti. Praticamente in anticipo.', 'Llevamos doce minutos de retraso. Prácticamente, vamos adelantados.'], ['Un passeggero', 'Guardi, l’acquedotto! Vuol dire che siamo quasi arrivati.', '¡Mire, el acueducto! Quiere decir que ya casi hemos llegado.']],
+};
+async function viaggio(c, bin) {
+  const C = CIUDADES[c]; sfx('door'); await fadeTo(1); G.train = { t0: G.t, back: c === 'roma' }; G.scene = 'train'; await fadeTo(0);
+  toast(`🚆 Binario ${bin} · In viaggio verso <b>${C.name}</b>`, 3000); await sleep(1400); await say([pick(CHIACCHIERE[c] || CHIACCHIERE.firenze)]); let seen = 0;
+  for (;;) {
+    const i = await choose(['🪟 Mirar por la ventanilla', '🔁 Repasar durante el viaje', `📍 Llegar a ${C.name}`], { prompt: [seen ? 'El tren sigue su camino.' : '¿Qué haces durante el viaje?'], cancel: false });
+    if (i === 0) { seen++; await sleep(4200); } else if (i === 1) { seen++; if (dueList().length) await review(); else if (knownList().length >= 4) await round(weakFirst(knownList()).slice(0, 6).map(e => makeQ(e)), { title: 'En el tren' }); else await say(['Aún no hay nada que repasar.']); } else break;
+  }
+  await fadeTo(1); G.train = null; const [z, x, y] = C.llega; loadMap(z, x, y, 'down'); await fadeTo(0);
+  if (!S.flags['llega_' + c]) { S.flags['llega_' + c] = 1; save(); if (c === 'firenze') await say(['La maleta de Lucia cruje al bajar al andén. En una esquina aparece una pegatina borrosa: <b>FIRENZE, 1963</b>.', `🧭 ${cap1(objective().txt)}`]); }
+}
+const cap1 = s => s[0].toUpperCase() + s.slice(1);
+
+// ---------- el tren en marcha ----------
+const TREN = {};
+// Capas del paisaje: cada una se repite reflejada para que no se note la unión
+function capa(k) {
+  if (TREN[k]) return TREN[k]; const w = 320, P = new Px(w, H), c = P.canvas.bind(P);
+  if (k === 'lejos') { ridge(P, 74, 20, 'haze', 3, 2); return (TREN[k] = c()); }
+  if (k === 'medio') ridge(P, 92, 17, 'leaf', 8, 2); else P.rect(0, 84, w, 20, 'lawn', (x, y, X, Y) => T5(y < 1 ? 4 : h01(X >> 1, Y, 3) < .16 ? 2 : 3));
+  const cv2 = c(), g = cv2.getContext('2d');
+  if (k === 'medio') { blit(g, struct('casaf', 3, 2, { n: 1, col: 'ocra' }), 196, 90); for (const [x, y] of [[20, 88], [32, 91], [44, 88], [186, 92], [254, 90], [290, 91]]) blit(g, cypress(), x, y); }
+  else for (const x of [70, 236]) blit(g, umbrellaPine(), x, 98);
+  return (TREN[k] = cv2);
+}
+const trenS = () => pxSprite('treno', 228, 46, 114, 42, P => {
+  for (let i = 0; i < 3; i++) {
+    const x = -112 + i * 74, last = i === 2; P.part(); if (last) P.poly([[x, -34], [x + 46, -34], [x + 66, -22], [x + 74, -10], [x + 74, -6], [x, -6]], 'white', { l: (a, b, u, v) => T5(v < .1 ? 4 : v > .85 ? 1 : 3) }); else P.rect(x, -34, 72, 28, 'white', (a, b) => T5(b < 1.5 ? 4 : b > 24 ? 1 : a < 1 || a > 70 ? 1 : 3));
+    P.rect(x, -14, last ? 72 : 72, 4, 'copper', T5(2)).rect(x, -10, last ? 73 : 72, 2, 'red', T5(3)); for (let k = 0; k < (last ? 3 : 5); k++) P.part().rect(x + 6 + k * 13, -29, 10, 10, 'dark', T5(1)).rect(x + 7 + k * 13, -28, 8, 8, 'glass', (a, b) => T5((a + b) % 7 < 2 ? 4 : 2)); if (last) P.part().poly([[x + 48, -29], [x + 54, -29], [x + 65, -20], [x + 48, -20]], 'glass', { l: T5(1) }).ell(x + 71, -11, 1.4, 1.4, 'glow'); else P.part().rect(x + 72, -28, 2, 20, 'black', T5(1));
+    for (const q of [10, 20, 50, 60]) P.part().ell(x + q, -3.5, 3.6, 3.6, 'stone', { b: -.2 }).ell(x + q, -3.5, 1.2, 1.2, 'dark', { k: 0 });
+  }
+  P.part().line(-60, -34, -54, -40, 'dark', .3, .6).line(-54, -40, -48, -34, 'dark', .3, .6).line(-59, -40, -49, -40, 'dark', .3, .6);
+});
+function drawTrain() {
+  const T = G.train, t = G.t - T.t0; if (!TREN.cielo) { const P = new Px(W, H); paintSky(P, 0, 84, 'sky', 4); TREN.cielo = P.canvas(); } ctx.save(); if (T.back) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(TREN.cielo, 0, 0); const scroll = (k, v) => { const c = capa(k), w = c.width; let x = -Math.floor((t * v) % (w * 2)); for (let i = 0; x < W; i++, x += w) if (x + w > 0) { if (i & 1) { ctx.save(); ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(c, 0, 0); ctx.restore(); } else ctx.drawImage(c, x, 0); } };
+  scroll('lejos', .008); scroll('medio', .03); scroll('cerca', .11);
+  ctx.fillStyle = '#7d6f63'; ctx.fillRect(0, 100, W, 8); ctx.fillStyle = '#4c4038'; for (let x = -Math.floor(t * .2 % 8); x < W; x += 8) ctx.fillRect(x, 102, 4, 4); ctx.fillStyle = '#d9d4cc'; ctx.fillRect(0, 101, W, 1); ctx.fillStyle = '#6b8f45'; ctx.fillRect(0, 108, W, H - 108); ctx.fillStyle = '#84aa55'; for (let i = 0; i < 26; i++) { const y = 110 + i * 7 % 50, x = ((i * 53 - t * (.2 + (y - 108) * .004)) % (W + 20) + W + 20) % (W + 20) - 10; ctx.fillRect(Math.floor(x), y, 7, 1); }
+  blit(ctx, trenS(), 120, 102 + (Math.floor(t / 130) % 9 === 0 ? 1 : 0)); ctx.restore();
+}

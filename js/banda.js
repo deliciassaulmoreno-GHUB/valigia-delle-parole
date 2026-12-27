@@ -16,6 +16,7 @@ const musicLevel = () => { const o = (S || (BGM.saved = BGM.saved || loadSave())
 function wantedMusic() {
   if (G.music) return G.music === 'silencio' ? null : G.music;             // al grabarse no suena nada
   if (G.battle) return G.battle.gone ? 'victoria' : 'duelo';
+  if (G.scene === 'train') return 'treno';
   if (G.scene === 'map') return ZONAS[G.mapId].music;
   return 'titulo';
 }
