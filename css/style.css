@@ -2,6 +2,9 @@
 html, body { margin: 0; height: 100%; background: #1c1420; overflow: hidden; touch-action: manipulation; font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif; font-weight: 500; color: #33261f; user-select: none; -webkit-user-select: none; }
 body { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); -webkit-text-size-adjust: 100%; }
 #wrap { position: absolute; top: 0; left: 0; width: 720px; height: 480px; transform-origin: 0 0; background: #000; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 4px #3a2a30, 0 10px 40px #000a; }
+#screen3 { position: absolute; top: 0; left: 0; width: 720px; height: 480px; display: block; touch-action: none; } /* vista 3D (beta), encima del mapa */
+.giro { display: none; position: absolute; bottom: 12px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #ffffff88; background: #3a2a3099; color: #fff; font-size: 24px; line-height: 1; padding: 0; touch-action: none; }
+.giro:active { background: #6a4a50; } .gl { left: 12px; } .gr { right: 12px; } .v3d .giro { display: block; } .tall .giro { bottom: auto; top: calc(var(--ch) - 54px); }
 #screen { width: 720px; height: 480px; display: block; image-rendering: pixelated; }
 .hidden { display: none !important; }
 button { font-family: inherit; color: inherit; }
@@ -99,7 +102,7 @@ button:disabled { opacity: .4; cursor: default; }
 .side #pad { top: 0; height: auto; padding: 0 calc(5px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(5px + env(safe-area-inset-left)); pointer-events: none; } .side #pad button { pointer-events: auto; } .side .dpad, .side .abtn { zoom: .85; } .side .abtn { width: 152px; }
 
 /* móvil vertical: el mapa ocupa el ancho y los textos van debajo a tamaño real */
-.tall #wrap { background: #1c1420; border-radius: 0; box-shadow: none; } .tall #screen { width: 100%; height: var(--ch); }
+.tall #wrap { background: #1c1420; border-radius: 0; box-shadow: none; } .tall #screen, .tall #screen3 { width: 100%; height: var(--ch); }
 .tall #title { bottom: auto; height: var(--ch); } .tall #title .t1 { font-size: 33px; margin-top: 12px; } .tall #title .t2 { font-size: 14px; margin-top: 4px; } .tall #title .tpress { bottom: 8px; font-size: 16px; }
 .tall #dialog { left: 6px; right: 6px; bottom: 4px; min-height: calc(100% - var(--ch) - 12px); max-height: calc(100% - 12px); padding: 10px 14px 24px; font-size: 18px; } .tall #dialog .it { font-size: 21px; } .tall #dialog .es { font-size: 16px; }
 .tall .choice { right: 6px; bottom: calc(100% - var(--ch) + 6px); min-width: 200px; max-width: calc(100% - 12px); max-height: calc(var(--ch) - 12px); font-size: 17px; } .tall .choice > div { padding-top: 9px; padding-bottom: 9px; } .tall .choice.menu { top: 6px; bottom: auto; max-height: calc(100% - 12px); } .tall .choice.titlemenu { right: auto; top: calc(var(--ch) + 14px); bottom: auto; max-height: none; width: 300px; } .tall .choice.scene { top: 6px; bottom: auto; left: 6px; }

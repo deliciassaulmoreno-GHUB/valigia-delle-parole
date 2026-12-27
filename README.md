@@ -33,6 +33,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 - Repaso con intervalos crecientes por palabra, palabras que se resisten y respuestas escritas (en A1, solo como extra).
 - **Hablar y conversar**: 135 frases hechas con repaso espaciado, 16 conversaciones de B1 y B2 (eligiendo, escribiendo o hablando), 12 relatos para hablar o escribir sin guion y dictado. El juego compara lo escrito con un modelo y otras formas válidas; no corrige textos libres ni evalúa la pronunciación.
 - Hablar en voz alta: modelo, grabación, comparación y autovaloración. Fallar nunca quita lo aprendido.
+- **Vista 3D (beta)**: se enciende en Menú → Opciones. Las nueve zonas en tres dimensiones, con cámara que gira (Q y E, botones ⟲ ⟳ o arrastrando). Los duelos, los trenes y la portada siguen en dos dimensiones. Si el dispositivo no puede con ella, el juego vuelve solo a la vista de siempre.
 
 ## Voz y privacidad
 
@@ -50,6 +51,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 | `js/anno.js`, `capitoli.js` | La historia por capítulos: textos y funcionamiento |
 | `js/ascolti.js`, `esame.js`, `piano.js` | Escuchas y matices; simulacro; plan diario, papeles y timbros |
 | `js/viaje.js` | Trenes |
+| `js/tres.js`, `modelli.js`, `edifici.js` | Vista 3D: motor (WebGL2, sin librerías), mallas y gente, edificios y objetos |
 | `js/pixel.js`, `personajes.js`, `escenario.js`, `bichos.js` | Dibujo |
 | `js/motor.js`, `mundo.js`, `practica.js`, `repaso.js`, `hablar.js`, `voz.js`, `banda.js`, `guardado.js`, `menu.js` | Motor |
 

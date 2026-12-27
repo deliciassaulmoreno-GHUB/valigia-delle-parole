@@ -43,7 +43,7 @@ function updateMap(dt) {
   let rest = 0;
   if (G.mv) { G.mv.p += dt * 16 / (G.mv.run ? RUN_MS : STEP_MS); if (G.mv.p < 16) return; rest = G.mv.p - 16; S.x += G.mv.dx; S.y += G.mv.dy; G.mv = null; G.stepN++; onStep(); }
   if (G.busy || modals.length) { G.going = false; G.bump = 0; return; }
-  const d = DIRK.filter(k => held[k]).sort((a, b) => held[b] - held[a])[0];
+  const d = TRES.dir(DIRK.filter(k => held[k]).sort((a, b) => held[b] - held[a])[0]);
   if (G.lock) { if (!d) G.lock = false; G.going = false; return; }
   if (!d) { G.going = false; G.bump = 0; G.turn = Math.max(0, G.turn - dt); return; }
   if (d !== S.dir) { S.dir = d; G.bump = 0; if (!G.going) G.turn = TURN_MS; } if (G.turn > 0) { G.turn -= dt; return; }      // un toque corto solo gira

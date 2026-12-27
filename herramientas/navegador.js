@@ -19,11 +19,12 @@ async function abrir({ w = 1280, h = 800, movil = false, args = [] } = {}) {
     else if (m.method === 'Runtime.exceptionThrown') errores.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
     else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errores.push(m.params.args.map(a => a.description || a.value).join(' '));
     else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errores.push(m.params.entry.text + ' ' + (m.params.entry.url || '')); };
+  ws.onclose = () => { for (const [, b] of pend.values()) b(new Error('Chrome se ha cerrado')); pend.clear(); };   // sin esto, una respuesta que no llega deja la prueba esperando para siempre
   const cdp = (method, params = {}) => new Promise((a, b) => { pend.set(++n, [a, b]); ws.send(JSON.stringify({ id: n, method, params })); });
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Log.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: movil ? 2 : 1, mobile: movil }); if (movil) { await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await cdp('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' }); }
   const ev = async x => { const r = await cdp('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   return { cdp, ev, errores, ir: async u => { await cdp('Page.navigate', { url: u }); await wait(400); for (let i = 0; i < 80 && !await ev(`document.readyState==='complete'`).catch(() => 0); i++) await wait(100); await wait(400); }, foto: async f => fs.writeFileSync(f, Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64')),
-    cerrar: async () => { const fin = new Promise(r => p.on('exit', r)); await cdp('Browser.close').catch(() => { }); ws.close(); await Promise.race([fin, wait(3000)]); await wait(300); try { fs.rmSync(perfil, { recursive: true, force: true }); } catch (e) { } } };
+    cerrar: async () => { const fin = new Promise(r => p.on('exit', r)); await Promise.race([cdp('Browser.close').catch(() => { }), wait(3000)]); ws.close(); await Promise.race([fin, wait(3000)]); await wait(300); try { fs.rmSync(perfil, { recursive: true, force: true }); } catch (e) { } } };
 }
 module.exports = { abrir, servidor, wait };
