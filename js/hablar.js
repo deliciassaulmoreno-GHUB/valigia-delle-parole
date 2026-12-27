@@ -12,9 +12,13 @@ const HAB = { rec: null, stream: null, url: null, audio: null, playing: false, n
     this.drop(); hush(); const n = ++this.n; G.music = 'silencio';
     const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); if (n !== this.n) { st.getTracks().forEach(t => t.stop()); return; }
     this.stream = st; const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)), r = this.rec = new MediaRecorder(st, type ? { mimeType: type } : {}), parts = [];
-    r.ondataavailable = e => { if (e.data.size) parts.push(e.data); }; r.onstop = () => { this.free(); this.rec = null; if (n === this.n && parts.length) this.url = URL.createObjectURL(new Blob(parts, { type: r.mimeType })); done(); }; r.start(); setTimeout(() => { if (this.rec === r) this.end(); }, ms);
+    r.onstart = () => { r.lista = true; }; r.ondataavailable = e => { if (e.data.size) parts.push(e.data); }; r.onstop = () => { this.free(); this.rec = null; if (n === this.n && parts.length) this.url = URL.createObjectURL(new Blob(parts, { type: r.mimeType })); done(); }; r.start(); setTimeout(() => { if (this.rec === r) this.end(); }, ms);
   },
-  end() { if (this.rec && this.rec.state !== 'inactive') this.rec.stop(); this.free(); },                                 // el micrófono se suelta ya, sin esperar a que se cierre la toma
+  // para la toma: espera a que la grabadora haya arrancado y suelta el micrófono al entregarse el audio (soltarlo antes puede dejar la toma vacía)
+  end() {
+    const r = this.rec; if (!r || r.state === 'inactive') return; const para = () => { if (r.state !== 'inactive') r.stop(); };
+    if (r.lista) para(); else { r.addEventListener('start', para, { once: true }); setTimeout(para, 1000); } setTimeout(() => { if (this.rec === r) this.free(); }, 2500);
+  },
   play() { return new Promise(res => { if (!this.url) return res(false); const a = this.audio = new Audio(this.url), fin = ok => { if (this.audio === a) this.playing = false; res(ok); }; this.playing = true; a.onended = () => fin(true); a.onerror = () => fin(false); a.onpause = () => fin(false); a.play().catch(() => fin(false)); }); },
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && (HAB.rec || HAB.stream)) { HAB.end(); HAB.free(); } });
