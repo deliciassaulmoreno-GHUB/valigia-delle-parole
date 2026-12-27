@@ -21,7 +21,8 @@ const npcAt = (x, y) => G.map.npcs.find(n => (n.x === x && n.y === y) || (n.mv &
 const exitAt = (x, y) => G.map.exits.find(e => x >= e.x[0] && x <= e.x[1] && y >= e.y[0] && y <= e.y[1]);
 const blocked = (x, y) => { const t = tileAt(x, y); return t === undefined || !WALK.includes(t) || !!npcAt(x, y); };
 async function runScript(fn) { if (G.busy) return; G.busy = true; try { await fn(); save(); } catch (e) { rescue(e); } finally { G.busy = false; G.lock = true; } }
-const STEP_MS = 268, RUN_MS = 134, TURN_MS = 100, BUMP_MS = 536, STROLL = ['turista', 'bimbo', 'bimba', 'ragazzo'], LOOK_AROUND = ['nonna', 'nonno', 'signora', 'prete', 'studente'];
+const STEP_MS = 268, RUN_MS = 134, TURN_MS = 100, BUMP_MS = 536, STILL = ['ada', 'marina', 'dante', 'centurion'];   // quien atiende un puesto solo mira alrededor; los demás pasean
+const AL_BANCO = ['barista', 'gelataia', 'verdura', 'camerier', 'pescivendola', 'orafa', 'merlettaia', 'nonna', 'poeta', 'regista'];
 function homeNPC(n) { if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; n.hd = n.dir; } n.x = n.hx; n.y = n.hy; n.dir = n.hd; n.mv = null; n.steps = 0; n.wait = 600 + Math.random() * 2600; }
 // Pasean a una casilla de su sitio y por terreno despejado, para no cerrar nunca el paso
 function canStroll(n, x, y) {
@@ -31,9 +32,9 @@ function canStroll(n, x, y) {
 function updateNPCs(dt) {
   for (const n of G.map.npcs) {
     if (n.mv) { n.mv.p += dt * 16 / STEP_MS; if (n.mv.p >= 16) { n.mv = null; n.steps++; } continue; }
-    if (G.busy || modals.length || !(STROLL.includes(n.look) || LOOK_AROUND.includes(n.look)) || (n.wait -= dt) > 0) continue;
+    if (G.busy || modals.length || n.boss || STILL.includes(n.look) || (n.wait -= dt) > 0) continue;
     n.wait = 700 + Math.random() * 2800; const d = pick(DIRK), [dx, dy] = DIRS[d]; n.dir = d;
-    if (STROLL.includes(n.look) && Math.random() < .6 && canStroll(n, n.x + dx, n.y + dy)) { n.x += dx; n.y += dy; n.mv = { dx, dy, p: 0 }; }
+    if (!AL_BANCO.includes(n.look) && Math.random() < .6 && canStroll(n, n.x + dx, n.y + dy)) { n.x += dx; n.y += dy; n.mv = { dx, dy, p: 0 }; }
   }
 }
 const stepFrame = (p, n) => p < 8 ? 1 + (n % 2) : 0;
@@ -75,7 +76,7 @@ function drawReflection(o, m, t) {
   ctx.clip(); ctx.globalAlpha = .38; ctx.translate(0, 2 * o.y + 2); ctx.scale(1, -1); blit(ctx, o.s, o.x + wob, o.y); ctx.restore();
 }
 // Globo sobre la cabeza: ! misión, … algo nuevo que aprender, ★ reto
-const markS = k => pxSprite('mark_' + k, 13, 14, 6, 13, P => { P.ell(.5, -7, 5.5, 5, 'white', { k: 0, b: .45 }).poly([[-1, -3], [3, -3], [0, 0]], 'white', { l: .95 }); if (k === '!') P.rect(0, -10, 2, 4, 'red', .5).rect(0, -5, 2, 1, 'red', .5); else if (k === '★') P.poly([[1, -11], [2.4, -8.4], [5, -8], [3, -6], [3.6, -3.4], [1, -4.8], [-1.6, -3.4], [-1, -6], [-3, -8], [-.4, -8.4]], 'gold', { l: .55 }); else P.rect(-3, -7, 2, 2, 'blue', .4).rect(0, -7, 2, 2, 'blue', .4).rect(3, -7, 2, 2, 'blue', .4); });
+const markS = k => pxSprite('mark_' + k, 13, 14, 6, 13, P => { P.ell(.5, -7, 5.5, 5, 'white', { k: 0, b: .45 }).poly([[-1, -3], [3, -3], [0, 0]], 'white', { l: .95 }); if (k === '!') P.rect(0, -10, 2, 4, 'red', .5).rect(0, -5, 2, 1, 'red', .5); else if (k === '★') P.poly([[1, -11], [2.4, -8.4], [5, -8], [3, -6], [3.6, -3.4], [1, -4.8], [-1.6, -3.4], [-1, -6], [-3, -8], [-.4, -8.4]], 'gold', { l: .55 }); else if (k === '▣') P.rect(-2, -11, 5, 3, 'red', .35).rect(-1, -8, 3, 2, 'red', .5).rect(-4, -6, 9, 2, 'red', .5); else P.rect(-3, -7, 2, 2, 'blue', .4).rect(0, -7, 2, 2, 'blue', .4).rect(3, -7, 2, 2, 'blue', .4); });
 function drawMap() {
   const m = G.map, art = getMapArt(G.mapId), mw = m.gnd[0].length, mh = m.gnd.length, q = Math.round, t = G.t; let px = S.x * 16, py = S.y * 16; if (G.mv) { px += G.mv.dx * G.mv.p; py += G.mv.dy * G.mv.p; }
   const cx = q(clamp(px - 112, 0, mw * 16 - W)), cy = q(clamp(py - 72, 0, mh * 16 - H)), x0 = Math.floor(cx / 16), y0 = Math.floor(cy / 16);
@@ -91,6 +92,7 @@ function drawMap() {
     if (o.me) under.forEach(([x, y]) => { if (tileAt(x, y) !== ',') return; const f = G.fx.find(f => f.x === x && f.y === y); if (f) drawRustle(ctx, x * 16, y * 16, f.t / f.ms); else blit(ctx, tallTop(), x * 16 + 8, y * 16 + 16); });
   });
   if (!wild) { ctx.globalAlpha = .35; blit(ctx, me.s, me.x, me.y); ctx.globalAlpha = 1; }                                       // silueta si queda detrás de algo
+  { const T = TIMBRI[G.mapId]; if (T && !S.timbri[G.mapId]) { const k = Object.keys(m.signs).find(k => m.signs[k] === T[0]); if (k) { const [x, y] = k.split(',').map(Number); marks.push(['▣', x * 16 + 8, q(y * 16 + 2 + Math.sin(t / 260) * 1.5)]); } } }
   marks.forEach(([k, x, y]) => blit(ctx, markS(k), x, y)); ctx.restore();
 }
 
@@ -133,6 +135,7 @@ async function questTalk(q, n) {
 
 // ---------- la gente ----------
 async function talkNPC(n) {
+  while (n.mv) await sleep(16);                            // acaba el paso antes de atenderte
   n.dir = OPP[S.dir]; const q = questFor(n); if (q) return questTalk(q, n);
   await say(n.hi[1] ? [[n.name, ...n.hi]] : [{ who: n.name, txt: esc(n.hi[0]) }]);
   for (;;) {
@@ -147,7 +150,7 @@ async function talkNPC(n) {
     const i = await choose(opts.map(o => o[0]), { cls: 'wide' }); if (i < 0 || !opts[i][1]) return; if (await opts[i][1]() === 'fin') return; save();
   }
 }
-async function readSign(id) { await say([CARTELES[id]]); if (id === 'trevi' && !S.flags.trevi) { S.flags.trevi = 1; sfx('heal'); toast('🪙 Has lanzado una moneda: volverás a Roma.'); } }
+async function readSign(id) { await say([CARTELES[id]]); if (timbroAt(G.mapId, id)) await timbro(G.mapId); if (id === 'trevi' && !S.flags.trevi) { S.flags.trevi = 1; sfx('heal'); toast('🪙 Has lanzado una moneda: volverás a Roma.'); } }
 async function doorEvent(id) {
   const scene = ESCENAS[id];
   if (id === 'pensione') {

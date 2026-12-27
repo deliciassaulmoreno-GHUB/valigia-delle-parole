@@ -4,10 +4,11 @@
 // ============================================================
 const ALL = [...VOCAB, ...GRAMMAR], isWord = e => e.cat === 'word';
 const maxStars = 5, stars = m => '★'.repeat(m) + '☆'.repeat(maxStars - m);
-function learn(id) { if (S.known[id]) return false; S.known[id] = { m: 0, ok: 0, ko: 0, due: 0 }; return true; }
+function learn(id) { if (S.known[id]) return false; S.known[id] = { m: 0, ok: 0, ko: 0, due: 0 }; planNote('N'); return true; }
 // Repetir algo antes de que le toque es práctica: cuenta como acierto, pero no sube de estrella
 function record(e, ok, soft, st = S.known) {
   const k = st[e.id] || (st[e.id] = { m: 0, ok: 0, ko: 0 }), m0 = k.m, ready = !k.due || Date.now() >= k.due - 6e4;
+  if (ready && st === S.known) planNote('R');
   if (ok && !ready) { k.ok++; S.stats.ok++; return; }
   if (ok) { k.ok++; k.m = Math.min(5, k.m + 1); S.stats.ok++; } else { k.ko++; if (!soft) k.m = Math.max(0, k.m - 1); S.stats.ko++; }
   k.due = ok ? planNext(k, m0) : planFail(k, m0, soft, ready);
@@ -119,6 +120,7 @@ const DRILLS = {
   falsi: { btn: '🎯 Jugar: falsos amigos', title: 'Falsos amigos', make: n => shuffle(FALSI.filter(lvlOK)).slice(0, n).map(f => ({ prompt: `¿Qué significa <b>${esc(f.w)}</b> aquí?`, big: esc(f.s), speak: f.s, opts: f.o.map(esc), explain: `<b>${esc(f.w)}</b> = ${esc(f.o[0])}, no «${esc(f.o[1])}».`, after: f.s })) },
   prep: { btn: '🎯 Jugar: preposiciones', title: 'Preposiciones', make: n => gramQs(['g_prep', 'g_prep_art', 'g_ci', 'g_ce'], n) },
   modi: { btn: '🎯 Jugar: los modos del verbo', title: 'Congiuntivo e compagnia', make: n => S.level >= 3 ? Array.from({ length: n }, formasQ) : Array.from({ length: n }, conjQ) },
+  sfumature: { title: 'Matices', make: n => shuffle(SFUMATURE.filter(lvlOK)).sort((a, b) => b.lvl - a.lvl).slice(0, n * 2).sort(() => Math.random() - .5).slice(0, n).map(sfumQ) },
   verbi: { title: 'Conjugar verbos', make: n => Array.from({ length: n }, conjQ) },
   ordina: { title: 'Ordenar frases', make: n => { const f = e => { const k = e.ex.split(' ').length; return k >= 4 && k <= 8 && !/[.!?] \S/.test(e.ex); }; return shuffle(poolWords(f)).slice(0, n).map(tilesQ); } },
   scrivi: { title: 'Escribir', make: n => weakFirst(knownList(canWrite)).slice(0, n * 2).sort(() => Math.random() - .5).slice(0, n).map(e => makeQ(e, 'w')) },
@@ -132,7 +134,7 @@ async function daily() {
 }
 async function practiceMenu() {
   for (;;) {
-    const n = stuckList().length, d = dueList().length, O = [[`🔁 Repasar <small>${d ? `te tocan ${d}` : 'nada pendiente'}</small>`, review], [`🔥 Práctica del día <small>${S.day.d === today() ? 'hecha hoy ✓' : `racha: ${streak()}`}</small>`, daily], ['🗣 Hablar y conversar <small>frases, diálogos, relatos y dictado</small>', fluidezMenu], ['✍️ Escribir <small>con teclado, sin opciones</small>', () => round(DRILLS.scrivi.make(8), { title: 'Escribir' })], ['📚 Lecturas y escuchas', textos], ['🧩 Ordenar frases', () => round(DRILLS.ordina.make(6), { title: 'Ordenar frases' })], ['🏃 Conjugar verbos', () => round(DRILLS.verbi.make(8), { title: 'Conjugar verbos' })], ['🎯 Artículos y plurales', () => round(DRILLS.articoli.make(8), DRILLS.articoli)], ['👯 Consonantes dobles', () => round(DRILLS.doppie.make(8), DRILLS.doppie)], ['⚠️ Falsos amigos', () => round(DRILLS.falsi.make(8), DRILLS.falsi)], ['📍 Preposiciones', () => round(DRILLS.prep.make(8), DRILLS.prep)]];
+    const n = stuckList().length, d = dueList().length, O = [[`🔁 Repasar <small>${d ? `te tocan ${d}` : 'nada pendiente'}</small>`, review], [`🔥 Práctica del día <small>${S.day.d === today() ? 'hecha hoy ✓' : `racha: ${streak()}`}</small>`, daily], ['🗣 Hablar y conversar <small>frases, diálogos, relatos y dictado</small>', fluidezMenu], ['✍️ Escribir <small>con teclado, sin opciones</small>', () => round(DRILLS.scrivi.make(8), { title: 'Escribir' })], ['🎧 Escuchar <small>cinco tipos de ejercicio</small>', ascoltoMenu], ['📚 Lecturas', textos], ['🔍 Matices', () => round(DRILLS.sfumature.make(8), DRILLS.sfumature)], ['🧩 Ordenar frases', () => round(DRILLS.ordina.make(6), { title: 'Ordenar frases' })], ['🏃 Conjugar verbos', () => round(DRILLS.verbi.make(8), { title: 'Conjugar verbos' })], ['🎯 Artículos y plurales', () => round(DRILLS.articoli.make(8), DRILLS.articoli)], ['👯 Consonantes dobles', () => round(DRILLS.doppie.make(8), DRILLS.doppie)], ['⚠️ Falsos amigos', () => round(DRILLS.falsi.make(8), DRILLS.falsi)], ['📍 Preposiciones', () => round(DRILLS.prep.make(8), DRILLS.prep)]];
     if (n) O.splice(2, 0, [`🧗 Se me resisten <small>${n}</small>`, stuckMenu]);
     const i = await choose(O.map(o => o[0]), { cls: 'menu grid' }); if (i < 0) return; await O[i][1]();
   }
@@ -154,7 +156,7 @@ async function leerTexto(t) {
   const play = async () => { stop = false; for (const [w, it] of t.l) { if (stop) break; if (!await speak(it, { who: w }) && !TTS.best) break; await sleep(250); } };
   await panel('panel letter', closeB + `<h2>${t.k === 'E' ? '🎧' : '📮'} ${t.title}</h2><div class="scr txt">${hearing ? '<p class="mean">Escucha sin leer. Puedes repetirlo cuantas veces quieras.</p>' : body(false)}</div><div class="hbtn"><button class="btn2" data-b="play">🔊 Escuchar</button>${hearing ? '<button class="btn2" data-b="show">📄 Ver el texto</button>' : ''}<button class="btn2" data-b="es">👁 Traducción</button><button class="btn" data-b="go">Preguntas ▸</button></div>`, (b, a) => { if (b === 'play') { play(); return; } if (b === 'show') return a.set('.scr', body(false)); if (b === 'es') return a.set('.scr', body(true)); return true; }, { open: a => a.focus('go') }).then(b => { stop = true; hush(); if (b === 'x') t.cancel = 1; else t.cancel = 0; });
   if (t.cancel) return; let ok = 0; for (const [i, q] of t.qs.entries()) { const r = await askQ({ prompt: `${t.title} · ${i + 1} de ${t.qs.length}`, big: esc(q.q), opts: q.o.map(esc), explain: esc(q.why) }, { full: true }); if (r.ok) ok++; }
-  S.reads[t.id] = Math.max(S.reads[t.id] || 0, ok); save(); toast(`📚 ${ok} de ${t.qs.length} respuestas correctas`);
+  S.reads[t.id] = Math.max(S.reads[t.id] || 0, ok); planNote(t.k === 'E' ? 'E' : 'L'); save(); toast(`📚 ${ok} de ${t.qs.length} respuestas correctas`);
 }
 
 // ---------- prueba de nivel ----------

@@ -21,9 +21,14 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 ## Qué hay
 
 - **De A1 a C2**: 1021 entradas de vocabulario (artículo, género, plural, ejemplo y notas de falsos amigos y consonantes dobles) y 89 fichas de gramática. A1 y A2 están en Roma; de B1 a C2, en Florencia y Venecia. B1 y B2 tienen tres bloques cada uno; C1 y C2, dos. No es el temario completo.
-- Nueve zonas, veinte misiones, nueve retos, 17 escenas, 28 lecturas y escuchas, y encuentros con animales ladrones de palabras.
+- Nueve zonas, veinte misiones, nueve retos, 17 escenas, 32 lecturas y escuchas, y encuentros con animales ladrones de palabras.
 - Trenes: anuncio de estación para entender (hora, vía, retraso) y viaje con ventanilla o repaso. Florencia se abre con las pegatinas de Roma y Venecia con las de Florencia; desde B1, las dos.
 - Prueba de nivel prudente (10 de 12 para subir) y examen de cada nivel.
+- **Hoy te toca**: plan diario según el ritmo y la fecha de examen que se elijan.
+- **Simulacro** de A1 a C2 (Mi nivel): escucha, lectura y estructuras con tiempo, una sola escucha y nota por partes; se puede dejar a medias. Las preguntas son propias y se repiten entre simulacros: no es un examen oficial. Lo escrito y lo oral los valora quien se examina.
+- **Escuchas**: diálogos, qué dirías (respuestas solo oídas), idea general, comparar opiniones y dictado.
+- Diálogos por papeles, repetir a la vez que la voz, respuesta rápida y matices.
+- Nueve timbros en los carteles de las zonas y once aspectos, más un traje al reunirlos.
 - Repaso con intervalos crecientes por palabra, palabras que se resisten y respuestas escritas (en A1, solo como extra).
 - **Hablar y conversar**: 135 frases hechas con repaso espaciado, 16 conversaciones de B1 y B2 (eligiendo, escribiendo o hablando), 12 relatos para hablar o escribir sin guion y dictado. El juego compara lo escrito con un modelo y otras formas válidas; no corrige textos libres ni evalúa la pronunciación.
 - Hablar en voz alta: modelo, grabación, comparación y autovaloración. Fallar nunca quita lo aprendido.
@@ -41,6 +46,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 | `js/vocab.js`, `gramatica.js`, `ejercicios.js` (A1–A2) y los terminados en `2`, `3` y `4` (B1–C2) | Palabras, reglas, verbos, prueba de nivel |
 | `js/roma.js`, `historia.js`; `firenze.js`, `historia2.js`; `venezia.js`, `historia3.js` | Mapas, gente, retos; misiones, escenas, textos |
 | `js/frasi.js`, `dialoghi.js`, `fluidez.js`; `historia4.js` | Frases, conversaciones y relatos, y cómo se practican; más textos y quién enseña los temas nuevos |
+| `js/ascolti.js`, `esame.js`, `piano.js` | Escuchas y matices; simulacro; plan diario, papeles y timbros |
 | `js/viaje.js` | Trenes |
 | `js/pixel.js`, `personajes.js`, `escenario.js`, `bichos.js` | Dibujo |
 | `js/motor.js`, `mundo.js`, `practica.js`, `repaso.js`, `hablar.js`, `voz.js`, `banda.js`, `guardado.js`, `menu.js` | Motor |

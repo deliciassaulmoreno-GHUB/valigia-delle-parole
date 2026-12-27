@@ -56,8 +56,8 @@ function writeFrase(f, o = {}) {
   });
 }
 // Panel de voz compartido por las frases y los relatos. body(state) pinta lo de arriba; model es lo que se escucha y se enseña al destapar
-async function vocePanel({ head, model, ms, blur = '' }) {
-  let state = 'idle', open = false, off = !HAB.mic(), note = off ? 'Aquí no se puede grabar: dilo en voz alta y luego mira el modelo.' : 'Dilo en voz alta, sin leer. Puedes grabarte.';
+async function vocePanel({ head, model, ms, blur = '', note: nota }) {
+  let state = 'idle', open = false, off = !HAB.mic(), note = off ? 'Aquí no se puede grabar: dilo en voz alta y luego mira el modelo.' : nota || 'Dilo en voz alta, sin leer. Puedes grabarte.';
   const btn = (b, t, c = '') => `<button class="btn2 ${c}" data-b="${b}">${t}</button>`;
   const view = () => `${head}<div class="hnote">${state === 'rec' ? '<span class="rdot"></span> Grabando… habla ahora' : note}</div>${open ? `<div class="modelo">${esc(model)}</div>` : ''}<div class="hbtn">${off ? '' : btn('rec', state === 'rec' ? '⏹ Parar' : '🎙 Grabarme', state === 'rec' ? 'recording' : '')}${HAB.url && state !== 'rec' ? btn('mine', '👂 Oírme') : ''}${state === 'rec' ? '' : open ? btn('hear', '🔊 Modelo') : btn('show', '👁 Ver el modelo')}</div>${open ? `<div class="hbtn rate"><span class="small">¿Lo has dicho bien? Compara el sentido, no cada palabra.</span>${btn('r0', '😕 No')}${btn('r1', '🙂 Casi')}${btn('r2', '😀 Sí')}</div>` : ''}<div class="priv">🔒 La grabación no sale de aquí y se borra al seguir.</div>`;
   const r = await panel('panel habla ' + blur, closeB + '<div class="hbody"></div>', async (b, a) => {
@@ -85,7 +85,7 @@ async function frasi() {
   const due = shuffle(frDue()).sort((a, b) => frM(a.id) - frM(b.id)).slice(0, 8), nw = frNew().slice(0, due.length >= 6 ? 2 : 4);
   if (!due.length && !nw.length) return say(['No te toca repasar ninguna frase ahora y ya has visto todas las de tu nivel. Prueba una conversación o cuenta algo.']);
   for (const [i, f] of nw.entries()) { sfx('learn'); if (S.opts.voice) speak(f.it); await info('card', `<div class="ctitle">Frase nueva · ${i + 1} de ${nw.length} · ${esc(f.sit)}</div><div class="big fr">${esc(f.it)} ${spkBtn(f.it)}</div><div class="mean">${esc(f.es)}</div>${f.alt.length ? `<div class="note">También: ${f.alt.map(esc).join(' · ')}</div>` : ''}<div class="small">Dila en voz alta antes de seguir.</div>`); S.fr[f.id] = { m: 0, ok: 0, ko: 0, due: 0 }; }
-  save(); return round([...nw.map(f => ({ frase: f, how: 'opt' })), ...due.map(frQ), ...shuffle(nw).map(f => ({ frase: f, how: 'tiles', again: 1 }))], { title: 'Frases' });
+  planNote('P'); save(); return round([...nw.map(f => ({ frase: f, how: 'opt' })), ...due.map(frQ), ...shuffle(nw).map(f => ({ frase: f, how: 'tiles', again: 1 }))], { title: 'Frases' });
 }
 
 // ---------- 4. Conversaciones ----------
@@ -97,7 +97,7 @@ async function conversa(D) {
     await say([[D.who, t.it, t.es]]); const f = FR[t.id], r = await askFrase(f, MODO[i], { prompt: 'Te toca responder', header: `<div class="prog">${esc(D.title)} · ${k + 1} de ${D.turns.length}<div class="pbar"><i style="width:${k / D.turns.length * 100}%"></i></div></div>` }); if (r.flee) { save(); return; }
     n++; S.stats[r.ok ? 'ok' : 'ko']++; if (r.ok) ok++; else { miss.push(f); if (!S.fr[f.id]) S.fr[f.id] = { m: 0, ok: 0, ko: 1, due: 0 }; }       // lo que no sale pasa al repaso de frases
   }
-  S.conv[D.id] = st | 1 << i; save(); sfx('stamp');
+  S.conv[D.id] = st | 1 << i; planNote('P'); save(); sfx('stamp');
   await info('card', `<div class="ctitle">${esc(D.title)}</div><div class="big">${ok === n ? '🌟' : '👏'} ${ok}/${n}</div><div class="mean">${i < 2 ? 'Prueba ahora ' + (i ? 'a decirla en voz alta' : 'sin opciones') + ': es lo que más ayuda a soltarse.' : 'Conversación completa en voz alta.'}</div>${miss.length ? `<div class="miss">${miss.map(f => `<div><b>${esc(f.it)}</b><small>${esc(f.es)}</small></div>`).join('')}</div><div class="small">Estas frases volverán en el repaso.</div>` : ''}`);
 }
 async function conversaciones() {
@@ -109,7 +109,7 @@ async function dettato() {
   if (!TTS.best) loadVoices(); if (!TTS.best) return say(['El dictado necesita una voz italiana en este dispositivo. En Opciones → Voz se explica cómo añadirla.']);
   const P = [...FRASES, ...DIALOGHI.flatMap(d => d.turns.map(t => ({ it: t.it, es: t.es, alt: [], lvl: d.lvl })))].filter(f => f.lvl <= S.level && f.it.split(' ').length <= (S.level < 3 ? 7 : 12)), L = shuffle(P).sort((a, b) => b.lvl - a.lvl).slice(0, 30).sort(() => Math.random() - .5).slice(0, 5); let sum = 0, n = 0;
   for (const [i, f] of L.entries()) { const r = await writeFrase(f, { dict: 1, header: `<div class="prog">Dictado · ${i + 1} de ${L.length}</div>` }); if (r.flee) break; n++; sum += r.sim; S.stats[r.ok ? 'ok' : 'ko']++; }
-  save(); if (n) toast(`🎧 Has captado el ${Math.round(sum / n * 100)} % de las palabras`, 3500);
+  if (n) planNote('E'); save(); if (n) toast(`🎧 Has captado el ${Math.round(sum / n * 100)} % de las palabras`, 3500);
 }
 
 // ---------- 6. Relatos: hablar o escribir sin guion ----------
@@ -125,13 +125,15 @@ async function raccontaScritto(R, min) {
     if (b === 'fin') return true; const v = revisaTexto(txt, R); if (v.n < 5) { toast('Escribe al menos una frase.'); return; } done = done || v.n >= min;
     a.set('.rev', `<p><b>${v.n}</b> palabras ${v.n >= min ? '✓' : `(objetivo: ${min})`}</p><p>${v.used.map(([e, u]) => `${u ? '✅' : '▫️'} ${esc(e)}`).join(' · ')}</p>${v.esp.length ? `<p>⚠️ Parecen españolas: ${v.esp.map(x => `<b>${esc(x)}</b> → ${esc(ESPANOL[x])}`).join(' · ')}</p>` : ''}<p class="small">El juego no corrige la gramática de tu texto. Compáralo con este ejemplo y cambia lo que quieras:</p><div class="modelo">${esc(R.ej)} ${spkBtn(R.ej)}</div>`); a.el.querySelector('.rev').scrollIntoView({ block: 'start' });
   }, { open: a => a.el.querySelector('textarea').addEventListener('input', e => { txt = e.target.value; }) });
-  hush(); if (txt.trim()) { const k = S.rel[R.id] || (S.rel[R.id] = {}); k.t = txt.slice(0, 2000); if (done) k.w = (k.w || 0) + 1; save(); if (done) { sfx('stamp'); toast('✍️ Texto guardado en este dispositivo'); } } return r;
+  hush(); if (txt.trim()) { const k = S.rel[R.id] || (S.rel[R.id] = {}); k.t = txt.slice(0, 2000); if (done) { k.w = (k.w || 0) + 1; planNote('P'); } save(); if (done) { sfx('stamp'); toast('✍️ Texto guardado en este dispositivo'); } } return r;
 }
 async function racconta(R) {
   const min = R.lvl < 4 ? 40 : 60, i = await choose(['🎙 Contarlo en voz alta <small>hasta un minuto y medio</small>', `✍️ Escribirlo <small>${min} palabras o más</small>`], { prompt: [`<b>${esc(R.title)}</b><br>${R.pts.map((p, k) => `${k + 1}. ${esc(p)}`).join('<br>')}`], cls: 'wide' }); if (i < 0) return;
-  if (i === 1) return raccontaScritto(R, min);
+  return i === 1 ? raccontaScritto(R, min) : raccontaOrale(R);
+}
+async function raccontaOrale(R) {
   const r = await vocePanel({ head: `<div class="qp">Habla sin parar, aunque te equivoques</div><h2>${esc(R.title)}</h2><div class="pts">${R.pts.map((p, k) => `${k + 1}. ${esc(p)}`).join('<br>')}</div><div class="small">Intenta usar: ${R.exp.map(esc).join(' · ')}</div>`, model: R.ej, ms: 9e4, blur: 'largo' });
-  if (r === 'x') return; const k = S.rel[R.id] || (S.rel[R.id] = {}); k.v = (k.v || 0) + 1; save(); sfx('stamp'); toast(r === 'r0' ? 'Repítelo mañana: la segunda vez sale mucho mejor.' : '🎙 Relato contado');
+  if (r === 'x') return; const k = S.rel[R.id] || (S.rel[R.id] = {}); k.v = (k.v || 0) + 1; planNote('P'); save(); sfx('stamp'); toast(r === 'r0' ? 'Repítelo mañana: la segunda vez sale mucho mejor.' : '🎙 Relato contado');
 }
 async function racconti() {
   for (;;) { const L = RACCONTI.filter(d => d.lvl <= Math.max(3, S.level)), i = await choose(L.map(d => { const k = S.rel[d.id] || {}; return `${esc(d.title)} ${k.v ? '🎙' : ''}${k.w ? '✍️' : ''}<small>${LEVELS[d.lvl]}</small>`; }), { cls: 'menu wide' }); if (i < 0) return; await racconta(L[i]); }
@@ -141,7 +143,7 @@ async function racconti() {
 const fluStats = () => ({ f: Object.values(S.fr).filter(k => k.m >= 3).length, c: DIALOGHI.filter(d => (S.conv[d.id] || 0) & 6).length, r: RACCONTI.filter(d => (S.rel[d.id] || {}).v || (S.rel[d.id] || {}).w).length });
 async function fluidezMenu() {
   for (;;) {
-    const d = frDue().length, O = [[`🔁 Frases para hablar <small>${d ? `te tocan ${d}` : frNew().length ? 'hay nuevas' : 'al día'}</small>`, frasi], ['💬 Conversaciones <small>contestar de verdad</small>', conversaciones], ['🗣 Contar algo <small>hablar o escribir sin guion</small>', racconti], ['🎧 Dictado', dettato], ['🎙 Repetir en voz alta', speakMenu]];
-    const i = await choose(O.map(o => o[0]), { cls: 'menu wide', prompt: S.level < 3 ? ['Las conversaciones y los relatos son de B1 en adelante. Puedes probarlos ya, sin prisa.'] : null }); if (i < 0) return; await O[i][1]();
+    const d = frDue().length, O = [[`🔁 Frases para hablar <small>${d ? `te tocan ${d}` : frNew().length ? 'hay nuevas' : 'al día'}</small>`, frasi], ['💬 Conversaciones <small>contestar de verdad</small>', conversaciones], ['🗣 Contar algo <small>hablar o escribir sin guion</small>', racconti], ['🎭 Diálogos por papeles', ruoli], ['⚡ Respuesta rápida <small>contra el reloj</small>', rispostaRapida], ['🎙 Repetir en voz alta', speakMenu]];
+    const i = await choose(O.map(o => o[0]), { cls: S.level < 3 ? 'wide' : 'menu wide', prompt: S.level < 3 ? ['Las conversaciones y los relatos son de B1 en adelante. Puedes probarlos ya, sin prisa.'] : null }); if (i < 0) return; await O[i][1]();
   }
 }

@@ -42,7 +42,7 @@ addEventListener('pagehide', saveOnLeave);
 function repairSave(s) {
   const base = newSave(s.name || 'Viaggiatore');
   for (const k in base) if (s[k] === undefined) s[k] = base[k];
-  for (const k of ['quests', 'reads', 'opts', 'stats', 'day', 'esc', 'hab', 'fr', 'conv', 'rel']) if (!isObj(s[k])) s[k] = base[k];
+  for (const k of ['quests', 'reads', 'opts', 'stats', 'day', 'esc', 'hab', 'fr', 'conv', 'rel', 'piano', 'oggi', 'sim', 'timbri']) if (!isObj(s[k])) s[k] = base[k];
   for (const k of ['ok', 'ko', 'battles']) if (!isNum(s.stats[k])) s.stats[k] = 0;
   s.level = isNum(s.level) ? Math.max(1, Math.min(TOP, Math.round(s.level))) : 1; if (!isNum(s.xp) || s.xp < 0) s.xp = 0; if (!isNum(s.hp) || s.hp < 1) s.hp = 6;
   const far = Date.now() + 200 * DAY;                                   // con el reloj mal puesto, un repaso podía quedar para dentro de años
@@ -53,6 +53,7 @@ function repairSave(s) {
     if (k.due !== undefined && (!isNum(k.due) || k.due > Math.max(far, Date.now() + (k.iv || 0) * 1.2 * DAY))) k.due = 0;
   }
   for (const id in s.rel) if (!isObj(s.rel[id])) delete s.rel[id]; for (const id in s.conv) if (!isNum(s.conv[id])) delete s.conv[id];
+  if (!isObj(s.oggi.c)) s.oggi = {}; if (s.piano.r !== undefined && ![0, 1, 2].includes(s.piano.r)) delete s.piano.r; if (typeof s.piano.f !== 'string') s.piano.f = ''; for (const id in s.sim) if (!isObj(s.sim[id])) delete s.sim[id];
   if (!MAPS[s.map]) s.map = 'colosseo';
   if (!isNum(s.x) || !isNum(s.y) || !free(s.map, s.x, s.y)) [s.x, s.y] = MAPS[s.map].arrive;
   return s;
