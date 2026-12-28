@@ -34,5 +34,8 @@ TEXTOS.push(
   for (const [k, t] of Object.entries({ lapi: 'verbi_c1', restaura: 'qualita_c1', guida: 'concetti_c1', caterina: 'societa_c1', bepi: 'economia_c1', conti: 'diritto_c1', zoe: 'scienza_c1', dante: 'cultura_c1', capotreno: 'connettivi_c1', marco_g: 'locuzioni_c1', silvia: 'quotidiano_c1',
     irene: 'verbi_c2', poeta: 'qualita_c2', elisabetta: 'concetti_c2', gemma: 'latinismi', nane: 'idiomi_c2', contadina: 'proverbi_c2', ines: 'letterario_c2', arlecchino: 'parlato_c2', piero: 'materia_c2', goldoni: 'connettivi_c2' })) T[k] = [t, ...(T[k] || [])];
   for (const [k, t] of Object.entries({ sandro: 'azioni_b2b', ines: 'aggettivi_b2b', lapi: 'astratti_b2b', silvia: 'oggetti_b2', ruggero: 'corpo_b2', nane: 'natura_b2', pescivendola: 'tavola_b2', dante: 'societa_b2', nina: 'tecnica_b2', campanaro: 'persone_b2b', morin: 'avverbi_b2' })) T[k] = [t, ...(T[k] || [])];
+  // Segunda ampliación de C1 y C2
+  for (const [k, t] of Object.entries({ tommaso: 'verbi_c1b', marta: 'verbi_c1c', toni: 'verbi_c1d', stagista: 'qualita_c1b', livia: 'astratti_c1', caterina: 'persone_c1', capotreno: 'luoghi_c1', restaura: 'cose_c1', giada: 'avverbi_c1',
+    fosca: 'verbi_c2b', conti: 'verbi_c2c', lapi: 'verbi_c2d', gemma: 'qualita_c2b', irene: 'concetti_c2b', poeta: 'qualita_c2c', contadina: 'natura_c2', arlecchino: 'idiomi_c2b', zoe: 'scienza_c2', guida: 'arte_c2', nane: 'mare_c2', bepi: 'diritto_c2', piero: 'mestieri_c2', goldoni: 'suoni_c2', elisabetta: 'avverbi_c2' })) T[k] = [t, ...(T[k] || [])];
   for (const z of Object.values(ZONAS)) for (const n of z.npcs) if (T[n.id]) n.t = [...T[n.id], ...n.t];
   for (const m of Object.values(MAPS)) for (const n of m.npcs) if (T[n.id]) n.t = ZONAS[m.id].npcs.find(x => x.id === n.id).t; }
