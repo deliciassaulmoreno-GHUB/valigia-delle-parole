@@ -22,6 +22,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 
 - **De A1 a C2**: 8002 entradas de vocabulario (artículo, género, plural, ejemplo y notas de falsos amigos y consonantes dobles) y 97 fichas de gramática. A1 y A2 están en Roma y suman 1493 palabras; B1 y B2 suman 2541, C1 y C2, 3968; de B1 a C2, en Florencia y Venecia. B1 y B2 tienen cuatro bloques cada uno; C1 y C2, dos. No es el temario completo.
 - Nueve zonas, veinte misiones, nueve retos, 17 escenas, 32 lecturas y escuchas, y encuentros con animales ladrones de palabras.
+- **Historias cortas**: 48, propias, ocho por nivel de A1 a C2. Se toca cualquier palabra para ver qué significa y las nuevas salen subrayadas; después, tres preguntas con el texto a la vista, relectura con traducción y voz, y la opción de añadir hasta seis palabras al diccionario. El menú recomienda la que mejor viene según las palabras que ya se conocen.
 - Trenes: elegir asiento, comida de estación para coleccionar (nueve), anuncio para entender (hora, vía, retraso) y viaje con ventanilla o repaso; después del primero, también viaje rápido. Florencia se abre con las pegatinas de Roma y Venecia con las de Florencia; desde B1, las dos.
 - **Combates**: cada animal enseña una palabra nueva y pregunta por las de la zona, las flojas y las pendientes; tres aciertos seguidos golpean doble. Para retar al maestro de una zona hay que haber recordado (★★) hasta diez de sus palabras. Al perder se vuelve a la última pensione, sin perder nada.
 - **Experiencia y rangos**, ficha del personaje y **Mi progreso**: memoria real a más de un día, cobertura del nivel, partes del examen, constancia y qué hacer ahora.
@@ -50,6 +51,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 | `js/vocab.js`, `gramatica.js`, `ejercicios.js` (A1–A2) y los terminados en `2` a `5` (B1–C2); `vocab6.js` a `vocab14.js`, ampliación de A1 a C2 | Palabras, reglas, verbos, prueba de nivel |
 | `js/roma.js`, `historia.js`; `firenze.js`, `historia2.js`; `venezia.js`, `historia3.js` | Mapas, gente, retos; misiones, escenas, textos |
 | `js/frasi.js`, `dialoghi.js`, `fluidez.js`; `historia4.js` | Frases, conversaciones y relatos, y cómo se practican; más textos y quién enseña los temas nuevos |
+| `js/storie.js` (A1–B1), `storie2.js` (B2–C2), `forme.js`, `leggere.js` | Historias cortas, a qué palabra del diccionario corresponde cada forma que sale en ellas, y el lector |
 | `js/anno.js`, `capitoli.js` | La historia por capítulos: textos y funcionamiento |
 | `js/ascolti.js`, `esame.js`, `piano.js` | Escuchas y matices; simulacro; plan diario, papeles y timbros |
 | `js/progreso.js` | Experiencia, rangos, ficha, misiones y «Mi progreso» |
@@ -58,7 +60,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 | `js/pixel.js`, `personajes.js`, `escenario.js`, `bichos.js` | Dibujo |
 | `js/motor.js`, `mundo.js`, `practica.js`, `repaso.js`, `hablar.js`, `voz.js`, `banda.js`, `guardado.js`, `menu.js` | Motor |
 
-**Añadir palabras**: una línea bajo `@tema nivel` en `vocab.js`. **Añadir una ciudad**: un archivo como `firenze.js`: función en `PLANTAS`, ficha en `ZONAS`, reto en `RETOS`, sitio en `ORDEN` y su estación en `CIUDADES`.
+**Añadir palabras**: una línea bajo `@tema nivel` en `vocab.js`. **Añadir una historia**: al final de su nivel en `storie.js` o `storie2.js`; `herramientas/comprobar.js` dice qué palabras faltan en `forme.js`. **Añadir una ciudad**: un archivo como `firenze.js`: función en `PLANTAS`, ficha en `ZONAS`, reto en `RETOS`, sitio en `ORDEN` y su estación en `CIUDADES`.
 
 Al publicar cambios, sube el número `?v=` en `index.html` (todos) para que los dispositivos se actualicen.
 

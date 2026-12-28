@@ -98,7 +98,7 @@ function panel(cls, html, on = () => true, { back = 'x', open } = {}) {
       else { // el más cercano en esa dirección
         const c = L[i].getBoundingClientRect(), [dx, dy] = DIRS[k], cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = 1e9, q = -1;
         L.forEach((b, j) => { if (j === i) return; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, f = x * dx + y * dy, s = Math.abs(x * dy) + Math.abs(y * dx); if (f > 4 && f + s * 2.2 < best) { best = f + s * 2.2; q = j; } });
-        if (q >= 0) i = q; else { const sc = L[i].closest('.scr') || el; sc.scrollTop += k === 'up' ? -90 : k === 'down' ? 90 : 0; }
+        if (q >= 0) i = q; else { const sc = L[i].closest('.scr') || el.querySelector('.scr') || el; sc.scrollTop += k === 'up' ? -90 : k === 'down' ? 90 : 0; }
       } mark(); } };
     el.addEventListener('click', e => { if (e.target.closest('.spk')) return; const b = e.target.closest('[data-b]'); if (b && !b.disabled) { sfx('sel'); act(b.dataset.b); } });
     pushModal(m); if (open) open(api);
