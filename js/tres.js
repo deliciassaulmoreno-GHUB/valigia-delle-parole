@@ -19,16 +19,14 @@ const TRES = (() => {
   const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
   const VS = HEAD + `
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU;
-uniform mat4 uVP; uniform vec4 uPos; uniform float uPart[6]; uniform float uT; uniform float uChar; uniform float uYaw; uniform vec2 uLean; uniform vec4 uBend;
+uniform mat4 uVP; uniform vec4 uPos; uniform float uPart[6]; uniform float uT; uniform float uChar; uniform float uYaw;
 out vec3 vW; out vec3 vL; out vec3 vN; out vec4 vC; out vec2 vU; flat out int vM; out float vD;
 void main(){
   vec3 p=aP, n=aN.xyz/127.; vM=int(aN.w); vC=aC; vU=aU*64.-8.;
   if(uChar>.5){
     int k=int(aC.a*255.+.5); float a=k<6?uPart[k]:0.; float y0=k>=4?.34:k>=2?.68:0.;
-    if(k>=2&&k<6){ float j=k>=4?.2:.55,e=uBend[k-2]*smoothstep(j+.06,j-.06,p.y),s=sin(e),c=cos(e); p.y-=j; p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c); n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c); p.y+=j; }
     if(k>=2){ float s=sin(a),c=cos(a); p.y-=y0; p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c); n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c); p.y+=y0; }
     else p.y+=a;
-    p.xz+=uLean*p.y;
     float s=sin(uYaw),c=cos(uYaw); p*=uPos.w; p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+uPos.xyz; n=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c); vC.a=1.;
   } else if(vM==1||vM==18){ float w=max(0.,p.y-(vM==18?0.:.7)); vec2 g=vec2(sin(uT*1.5+p.x*.7+p.z*.5),cos(uT*1.1+p.z*.8))*(vM==18?.12:.022)*w;
     if(vM==18){ vec2 d=p.xz-uPos.xz; float r=length(d); g+=d/max(r,.05)*smoothstep(.75,.1,r)*w*.9; } p.xz+=g; }
@@ -216,14 +214,13 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
   // ---------- un fotograma ----------
   const yaw = new Map(), YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
   let cam = null, tilt = 0, occ = 0;
-  // Cada figura recuerda hacia dónde mira, cuánto anda y cuánto corre: así arranca, frena y gira sin saltos
-  const paso = (key, to) => yaw.get(key) || (yaw.set(key, { a: to, v: 0, run: 0 }), yaw.get(key)), blend = (dt, k) => 1 - Math.exp(-dt * k);
+  const blend = (dt, k) => 1 - Math.exp(-dt * k);   // mismo ritmo a cualquier velocidad de refresco
   function people(t, dt) {
     const m = G.map, out = [], add = (key, look, dir, x, z, walk, run, me) => {
-      const to = YAW[dir], q = paso(key, to), d = wrapA(to - q.a), go = walk !== null; q.a += d * blend(dt, 17); q.v += ((go ? 1 : 0) - q.v) * blend(dt, go ? 16 : 11); q.run += ((go && run ? 1 : 0) - q.run) * blend(dt, 9); if (go) q.ph = walk; const a = q.a;
-      const L = LOOKS[look] || LOOKS.player, ph = q.ph || 0, s = Math.sin(ph) * q.v, amp = .62 + q.run * .4, idle = Math.sin(t * 2.2 + x * 3) * .007 * (1 - q.v), bob = Math.abs(Math.cos(ph)) * (.034 + q.run * .03) * q.v + idle, codo = .12 + .2 * q.v + q.run * 1.05, rod = i => Math.max(0, Math.cos(ph) * i) * q.v * (.45 + q.run * .75);
+      const to = YAW[dir]; let a = yaw.get(key) ?? to; a += wrapA(to - a) * blend(dt, 19.7); yaw.set(key, a);
+      const L = LOOKS[look] || LOOKS.player, s = walk === null ? 0 : Math.sin(walk), amp = run ? 1.05 : .62, bob = walk === null ? Math.sin(t * 2.2 + x * 3) * .006 : Math.abs(Math.cos(walk)) * (run ? .06 : .035);
       const tx = Math.floor(x), tz = Math.floor(z), deck = map.wet[tz] && map.wet[tz][tx] ? .06 : 0;
-      out.push({ mesh: charMesh(look), pos: [x, deck, z, (L.k || 1) * 1.02], yaw: a + Math.sin(ph) * q.v * .05, lean: [Math.max(-.12, Math.min(.12, d * .07)) * q.v, q.v * .03 + q.run * .15], bend: [-codo, -codo, rod(1), rod(-1)], part: [bob, bob * 1.25 + Math.abs(s) * .008, s * amp, -s * amp, -s * amp, s * amp], me, who: true });
+      out.push({ mesh: charMesh(look), pos: [x, deck, z, (L.k || 1) * 1.02], yaw: a, part: [bob, bob * 1.25, s * amp, -s * amp, -s * amp, s * amp], me, who: true });
     };
     m.npcs.forEach((n, i) => { const b = n.mv ? 1 - n.mv.p / 16 : 0; add(mapId + (n.id || i), n.look, n.dir, n.x + .5 - (n.mv ? n.mv.dx * b : 0), n.y + .55 - (n.mv ? n.mv.dy * b : 0), n.mv ? (n.mv.p / 16 + n.steps) * Math.PI : null); });
     if (G.door && G.door.k) out.push({ mesh: charMesh('#puerta'), pos: [G.door.x + .5, 0, G.door.y + .94, Math.max(.05, G.door.k)], yaw: 0, part: [0, 0, 0, 0, 0, 0] });
@@ -248,7 +245,7 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
     // cerca de un monumento alto la cámara se inclina para que se vea entero
     let want = 0; for (const [a, b, z1, top, max = 1.5] of map.tall) { const dx = Math.max(0, a - me.pos[0], me.pos[0] - b), dz = me.pos[2] - z1; if (dz > -.6 && dz < 9) want = Math.max(want, Math.min(max, (top - 2.6) / 3) * Math.max(0, 1 - dx / 5) * (dz < 5 ? 1 : (9 - dz) / 4)); } want *= Math.max(0, cr);
     const mx = 6 - side * 1.4, tx = cl(me.pos[0] - sr * .35, mx, map.w - mx), tz = cl(me.pos[2] - cr * .35, 5 + side, map.h - 4.2 - side * 1.8);
-    if (!cam || Math.hypot(tx - cam[0], tz - cam[1]) > 6) { cam = [tx, tz]; tilt = want; } else { const k = blend(dt, 11); cam = [cam[0] + (tx - cam[0]) * k, cam[1] + (tz - cam[1]) * k]; } tilt += (want - tilt) * blend(dt, 3);
+    if (!cam || Math.hypot(tx - cam[0], tz - cam[1]) > 6) { cam = [tx, tz]; tilt = want; } else { const k = blend(dt, 13.4); cam = [cam[0] + (tx - cam[0]) * k, cam[1] + (tz - cam[1]) * k]; } tilt += (want - tilt) * blend(dt, 3);
     const D = 23.5 + tilt * 2.5, pit = Math.max(.34, Math.min(1.35, .82 - tilt * .27 + pitch)), ay = .5 + tilt * 1.3, cp = Math.cos(pit), eye = [cam[0] + D * cp * sr, D * Math.sin(pit) + ay, cam[1] + D * cp * cr];
     // ¿hay algo entre la cámara y el personaje? solo entonces se abre un hueco para verlo
     const o = [me.pos[0], .75, me.pos[2]], d = [cp * sr, Math.sin(pit), cp * cr]; let hid = false;
@@ -262,12 +259,11 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
     const now = performance.now(), t = now / 1000, dt = Math.min(.1, Math.max(.001, t - clock)); clock = t; calm(now);
     if (stageKey !== def.key || !stage) { dropW(stage); stage = null; const text = MODELOS.atlas(), [m, parts] = def.build(text), wet = wetGrid(m); stage = world(m, wet, text, parts || MODELOS.scene(m, def.key, wet, text)); stageKey = def.key; scam = null; }
     const v = def.view(t), k = scam && !v.cut ? blend(dt, 4.4) : 1; scam = scam || { eye: v.eye, tgt: v.tgt }; for (const p of ['eye', 'tgt']) scam[p] = scam[p].map((a, i) => a + (v[p][i] - a) * k);
-    const folk = v.folk.map(c => { const go = c.walk !== undefined && c.walk !== null, w = c.walk || 0, s = go ? Math.sin(w) : 0, bob = c.still ? 0 : go ? Math.abs(Math.cos(w)) * .035 : Math.sin(t * 2.2 + c.x * 3) * .008, arm = c.arm || 0, leg = c.sit ? -1.35 : 0, thing = c.look[0] === '#', kn = i => c.sit ? 1.2 : go ? Math.max(0, Math.cos(w) * i) * .5 : 0;
-      return { mesh: charMesh(c.look), pos: [c.x, c.y || 0, c.z, (c.k || 1) * (thing ? 1 : (LOOKS[c.look] || {}).k || 1)], yaw: c.yaw || 0, lean: c.lean || null, bend: thing ? null : [-.2 - arm * .1, -.2 - arm * .1, kn(1), kn(-1)], part: [bob, bob * 1.4, s * .62 - arm, -s * .62 - arm, -s * .62 + leg, s * .62 + leg] }; });
+    const folk = v.folk.map(c => { const go = c.walk !== undefined && c.walk !== null, w = c.walk || 0, s = go ? Math.sin(w) : 0, bob = c.still ? 0 : go ? Math.abs(Math.cos(w)) * .035 : Math.sin(t * 2.2 + c.x * 3) * .008, arm = c.arm || 0, leg = c.sit ? -1.35 : 0, thing = c.look[0] === '#';
+      return { mesh: charMesh(c.look), pos: [c.x, c.y || 0, c.z, (c.k || 1) * (thing ? 1 : (LOOKS[c.look] || {}).k || 1)], yaw: c.yaw || 0, part: [bob, bob * 1.4, s * .62 - arm, -s * .62 - arm, -s * .62 + leg, s * .62 + leg] }; });
     const sh = v.shake || 0, eye = scam.eye.map((a, i) => a + Math.sin(t * (41 + i * 9)) * sh);
     render(stage, { eye, tgt: scam.tgt, fov: v.fov || .5, near: v.near || 1, far: v.far || 90, focus: v.focus || [scam.tgt[0], scam.tgt[2]], folk, me: null, occ: 0, high: v.high || 0, low: v.low === undefined ? .3 : v.low, fog: v.fog, fogR: v.fogR, light: v.light, extra: v.extra, signs: v.signs, all: true, t }); return true;
   }
-  const L0 = [0, 0], B0 = [0, 0, 0, 0];
   function render(w, v) {
     const { eye, folk, t } = v, fc = v.focus, r = cvs.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const W3 = Math.max(240, Math.round(Math.min(1500, r.width * dpr) * q)), H3 = Math.round(W3 * 2 / 3); targets(W3, H3);
@@ -279,7 +275,7 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
     const inside = ({ box: b }) => planes.every(p => p[0] * (p[0] > 0 ? b[3] : b[0]) + p[1] * (p[1] > 0 ? b[4] : b[1]) + p[2] * (p[2] > 0 ? b[5] : b[2]) + p[3] > 0);
     const vis = w.chunks.filter(inside), visS = w.chunks.filter(({ box: b }) => b[3] > fc[0] - 17 && b[0] < fc[0] + 15 && b[5] > fc[1] - 16 && b[2] < fc[1] + 16);
 
-    const crowd = (u, list) => { gl.uniform1f(u.uChar, 1); for (const c of list) { gl.uniform4fv(u.uPos, c.pos); gl.uniform1f(u.uYaw, c.yaw); gl.uniform1fv(u.uPart, c.part); gl.uniform2fv(u.uLean, c.lean || L0); gl.uniform4fv(u.uBend, c.bend || B0); gl.bindVertexArray(c.mesh.vao); gl.drawElements(gl.TRIANGLES, c.mesh.n, c.mesh.type, 0); } };
+    const crowd = (u, list) => { gl.uniform1f(u.uChar, 1); for (const c of list) { gl.uniform4fv(u.uPos, c.pos); gl.uniform1f(u.uYaw, c.yaw); gl.uniform1fv(u.uPart, c.part); gl.bindVertexArray(c.mesh.vao); gl.drawElements(gl.TRIANGLES, c.mesh.n, c.mesh.type, 0); } };
     const ground = (u, list) => { gl.uniform1f(u.uT, t); gl.uniform1f(u.uChar, 0); gl.uniform4f(u.uPos, px, 0, pz, 1); for (const c of list) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n, c.type, 0); } };
     const near = folk.filter(c => c.mesh && (v.all || Math.abs(c.pos[0] - fc[0]) < 19 && Math.abs(c.pos[2] - fc[1]) < 19));
     gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);

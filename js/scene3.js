@@ -144,7 +144,7 @@ const SCENE3 = (() => {
   };
   // qué hay detrás de cada puerta y quién atiende
   const PORTE = { pensione: ['camera', 'signora'], bar: ['bar', 'barista'], gelateria: ['bar', 'gelataia'], caffe: ['bar', 'poeta'], trattoria: ['osteria', 'camerier'], osteria: ['osteria', 'camerier'], bacaro: ['osteria', 'pescatore'], negozio: ['bottega', 'signora'], bottega: ['bottega', 'artigiano'], vetreria: ['bottega', 'artigiano'], farmacia: ['bottega', 'dottore'], libreria: ['libreria', 'nonno'], biblioteca: ['libreria', 'nina'], museo: ['museo', 'guida'], comune: ['ufficio', 'giornalista'], agenzia: ['ufficio', 'stagista'], redazione: ['ufficio', 'giornalista_m'], teatro: ['teatro', 'regista'], chiesa: ['chiesa', 'prete'], studio: ['studio', 'ada'], casa: ['studio', 'signora'], stazione: ['stazione', 'capotreno'] };
-  function inside(id) { const p = PORTE[id]; return p ? { k: p[0], look: id === 'studio' && G.mapId === 'burano' ? 'nonna' : LOOKS[p[1]] ? p[1] : 'signora', id, t0: G.t, x: 5, z: 6.5, yaw: PI, w: null, v: 0 } : null; }
+  function inside(id) { const p = PORTE[id]; return p ? { k: p[0], look: id === 'studio' && G.mapId === 'burano' ? 'nonna' : LOOKS[p[1]] ? p[1] : 'signora', id, t0: G.t, x: 5, z: 6.5, yaw: PI, w: null } : null; }
   // ---------- andar por dentro: muebles (x0, z0, x1, z1), sitio de quien atiende, clientes y cosas que mirar [x, z, italiano, español, alto] ----------
   const SEAT = { camera: [4.4, 2.3], chiesa: [5, 3.05], teatro: [5, 2.3], stazione: [5, 1.75], museo: [5, 2.15], osteria: [5, 1.9], studio: [5, 1.9] }, seatOf = k => SEAT[k] || [5, 2.1];
   const SOLID = {
@@ -170,7 +170,7 @@ const SCENE3 = (() => {
   function facing(st) {
     const [ax, az] = seatOf(st.k); let best = null, bd = 9; [[ax, az, null], ...COSAS[st.k]].forEach((c, i) => { const dx = c[0] - st.x, dz = c[1] - st.z, d = Math.hypot(dx, dz), a = Math.abs(((Math.atan2(dx, dz) - st.yaw + PI) % TAU + TAU) % TAU - PI); if (d < (i ? 2 : 2.7) && a < (i ? .8 : 1) && d * (1 + a) < bd) { bd = d * (1 + a); best = { i, c, at: [c[0], c[1]] }; } }); return best;
   }
-  // Se entra andando, se va a donde se quiera y se sale por abajo (o con B). Velocidad suavizada para que arranque y frene sin tirones
+  // Se entra andando, se va a donde se quiera y se sale por abajo (o con B)
   async function roomWalk(st, event) {
     let act = false, out = false, menu = false, last = performance.now(); const here = () => G.stage === st && TRES.on();
     const m = { key: k => { if (k === 'a') act = true; else if (k === 'b') out = true; else if (k === 'start') menu = true; } }; pushModal(m);
@@ -180,10 +180,10 @@ const SCENE3 = (() => {
       while (here() && modals.includes(m)) {
         const n = performance.now(), dt = Math.min(.05, (n - last) / 1000); last = n;
         if (menu) { menu = false; st.w = null; await mainMenu(); last = performance.now(); continue; }
-        if (act) { act = false; const f = facing(st); if (f) { st.w = null; st.v = 0; st.to = Math.atan2(f.at[0] - st.x, f.at[1] - st.z); if (f.i) { sfx('sel'); await say([[S.name, f.c[2], f.c[3]]]); } else { st.talk = true; try { await event(); } finally { st.talk = false; } } out = act = false; last = performance.now(); continue; } }
-        const dx = (held.right ? 1 : 0) - (held.left ? 1 : 0), dz = (held.down ? 1 : 0) - (held.up ? 1 : 0), go = dx || dz; st.v += ((go ? held.run ? 4.6 : 2.9 : 0) - st.v) * (1 - Math.exp(-dt * 14));
-        if (go) {
-          const v = st.v * dt / Math.hypot(dx, dz); st.to = Math.atan2(dx, dz); st.w = (st.w || 0) + dt * (3 + st.v * 2.1);
+        if (act) { act = false; const f = facing(st); if (f) { st.w = null; st.to = Math.atan2(f.at[0] - st.x, f.at[1] - st.z); if (f.i) { sfx('sel'); await say([[S.name, f.c[2], f.c[3]]]); } else { st.talk = true; try { await event(); } finally { st.talk = false; } } out = act = false; last = performance.now(); continue; } }
+        const dx = (held.right ? 1 : 0) - (held.left ? 1 : 0), dz = (held.down ? 1 : 0) - (held.up ? 1 : 0);
+        if (dx || dz) {
+          const v = (held.run ? 4.6 : 2.9) * dt / Math.hypot(dx, dz); st.to = Math.atan2(dx, dz); st.w = (st.w || 0) + dt * (held.run ? 13 : 9);
           if (roomFree(st, st.x + dx * v, st.z)) st.x += dx * v; if (roomFree(st, st.x, st.z + dz * v)) st.z += dz * v; if (st.z > 6.45 && dz > 0) out = true;
         } else st.w = null;
         if (st.to !== undefined) st.yaw += (((st.to - st.yaw + PI) % TAU + TAU) % TAU - PI) * (1 - Math.exp(-dt * 14));
@@ -196,7 +196,7 @@ const SCENE3 = (() => {
     if (st.k === 'anden') return anden(st);
     const seat = seatOf(st.k);
     return { ...room(`in_${st.k}_${st.k === 'stazione' ? G.mapId : ''}`, ROOMS[st.k]), view: t => {
-      const f = facing(st), folk = [{ look: S.look, x: st.x, z: st.z, yaw: st.yaw, walk: st.w, k: 1.05, lean: [0, st.w === null ? 0 : st.v * .025] }, { look: st.look, x: seat[0], y: seat[2] || 0, z: seat[1], yaw: Math.max(-.7, Math.min(.7, Math.atan2(st.x - seat[0], st.z - seat[1]))), k: 1.05 }]; (GUEST[st.k] || []).forEach(([x, z, yaw, y, sit], i) => folk.push({ look: GENTE[(i * 3 + G.mapId.length + st.k.length) % 8], x, z, y: y || 0, yaw, sit: !!sit, k: 1.05 }));
+      const f = facing(st), folk = [{ look: S.look, x: st.x, z: st.z, yaw: st.yaw, walk: st.w, k: 1.05 }, { look: st.look, x: seat[0], y: seat[2] || 0, z: seat[1], yaw: Math.max(-.7, Math.min(.7, Math.atan2(st.x - seat[0], st.z - seat[1]))), k: 1.05 }]; (GUEST[st.k] || []).forEach(([x, z, yaw, y, sit], i) => folk.push({ look: GENTE[(i * 3 + G.mapId.length + st.k.length) % 8], x, z, y: y || 0, yaw, sit: !!sit, k: 1.05 }));
       if (st.k === 'stazione') for (let i = 0; i < 2; i++) { const p = (t * .55 + i * 7) % 14; folk.push({ look: GENTE[(i * 3 + 1) % 8], x: 9.6 - p * .1, z: 7.6 - p * .62, yaw: PI + .16, walk: t * 6 + i }); }
       const px = (st.x - 5) * .22, tk = st.talk ? 2.6 : 0; return { extra: add => COSAS[st.k].forEach((c, i) => { const on = f && f.c === c, k = on ? 1 : .45 + Math.sin(t * 3 + i) * .2, y = c[4] + Math.sin(t * 2 + i) * .05; add(c[0], y, c[1] + .1, on ? .42 : .26, 2.6, 1.7, .4, on ? 1 : k); add(c[0], y, c[1] + .11, on ? .16 : .1, 3, 2.8, 2, 1); }), eye: [5.5 + px + tk + Math.sin(t * .15) * .1, 4.4 + tk * .15, 12.6 - tk * .3], tgt: [5 + px * .8, tall() ? .72 : .3, 2.7], fov: .5, near: 2, far: 60, focus: [5, 3], folk, fog: [.045, .035, .05], fogR: [50, 60], low: .12, high: 0, noSnow: true, light: { dir: [-.28, .8, .55], sun: [1.12, .98, .78], sky: [.42, .40, .42], gnd: [.32, .26, .22] } };
     } };
@@ -284,8 +284,8 @@ const SCENE3 = (() => {
     return { key: `duelo_${G.mapId}_${wild ? 'w' : 'm'}`, build: () => [arena(b), null], view: t => {
       const el = G.t - b.t0, h = G.t - (b.hitT ?? -1e9), s = G.t - (b.hurtT ?? -1e9), g = b.gone ? lim((G.t - b.goneT) / 700) : 0, P = [13.2, 16.1], F = [16.5, 11.4], dx = F[0] - P[0], dz = F[1] - P[1], D = Math.hypot(dx, dz), ux = dx / D, uz = dz / D, face = Math.atan2(ux, uz);
       const at = wave(h / 320), hit = h > 170 ? wave((h - 170) / 420) : 0, lun = wave(s / 420), au = s > 160 ? wave((s - 160) / 400) : 0, ave = b.id === 'piccione' || b.id === 'gabbiano', hop = !wild ? 0 : ave ? Math.abs(Math.sin(t * 2.6)) * .16 : b.id === 'lucertola' ? 0 : Math.abs(Math.sin(t * 2)) * .05, big = wild ? GRANDE[b.id] || 1.35 : 1.12, k3 = b.combo && h < 700 ? 1.6 : 1;
-      const me = { look: S.look, x: P[0] + ux * (at * .7 * k3 - au * .45), z: P[1] + uz * (at * .7 * k3 - au * .45), yaw: face, arm: at * 2 + (at > .02 ? .2 : 0), walk: at > .02 ? el * .02 : null, k: 1.12, y: au * .12, lean: [0, at * .2 - au * .2] };
-      const fuga = wild ? ease(g) : 0, foe = { look: wild ? '#' + b.id : b.look, x: F[0] + ux * (hit * .55 * k3 - lun * 1.9) + fuga * 4.5, z: F[1] + uz * (hit * .55 * k3 - lun * 1.9) - fuga * 1.5, y: hop + lun * .5 + (wild ? ave ? g * g * 4 : Math.abs(Math.sin(g * 14)) * .25 : g * -.2), yaw: wild && g ? face + PI + (PI / 2 - face - PI) * Math.min(1, g * 4) : face + PI + (hit ? Math.sin(h * .05) * .35 * hit : Math.sin(t * .9) * .1), arm: lun * 2.2 + (wild ? .15 + Math.sin(t * (ave && g ? 30 : 2)) * (ave && g ? .9 : .15) : 0), walk: g && wild ? t * 22 : null, lean: [0, lun * .25 - hit * .3], sit: !wild && g > .5, k: big * (1 - hit * .12) * Math.min(1, .2 + el / 500) * (g > .9 && wild ? Math.max(.001, (1 - g) * 10) : 1) };
+      const me = { look: S.look, x: P[0] + ux * (at * .7 * k3 - au * .45), z: P[1] + uz * (at * .7 * k3 - au * .45), yaw: face, arm: at * 2 + (at > .02 ? .2 : 0), walk: at > .02 ? el * .02 : null, k: 1.12, y: au * .12 };
+      const fuga = wild ? ease(g) : 0, foe = { look: wild ? '#' + b.id : b.look, x: F[0] + ux * (hit * .55 * k3 - lun * 1.9) + fuga * 4.5, z: F[1] + uz * (hit * .55 * k3 - lun * 1.9) - fuga * 1.5, y: hop + lun * .5 + (wild ? ave ? g * g * 4 : Math.abs(Math.sin(g * 14)) * .25 : g * -.2), yaw: wild && g ? face + PI + (PI / 2 - face - PI) * Math.min(1, g * 4) : face + PI + (hit ? Math.sin(h * .05) * .35 * hit : Math.sin(t * .9) * .1), arm: lun * 2.2 + (wild ? .15 + Math.sin(t * (ave && g ? 30 : 2)) * (ave && g ? .9 : .15) : 0), walk: g && wild ? t * 22 : null, sit: !wild && g > .5, k: big * (1 - hit * .12) * Math.min(1, .2 + el / 500) * (g > .9 && wild ? Math.max(.001, (1 - g) * 10) : 1) };
       const o = Math.sin(t * .22) * .5, close = b.gone ? 1 : 0, up = tall() ? .62 : -.08; /* en horizontal, los textos tapan la parte de abajo */
       return { eye: el < 700 ? [20.5, 4.6, 19.5] : [11.7 + o + close * 1.2, 2.55 - close * .3, 21.6 - close * 1.6], tgt: [15.3 + close * .5, up, 11.8], fov: .52, near: 1, far: 80, focus: [15, 12], folk: wild && g >= 1 ? [me] : [me, foe], shake: au * .06 + hit * .035 * k3, low: .16, high: .04, extra: add => fx(add, h, s, g, wild, me, foe, big, k3) };
     } };
