@@ -1,6 +1,6 @@
 'use strict';
 // Juega la partida sola en Chrome:  node herramientas/partida.js [movil|pc] [parte] [carpeta para capturas]
-// Partes, independientes entre sí: inicio misiones1-9 reto1-9 lugares1-5 tren trenve niveles practica fluidez funzioni capitoli tres1-10 (vista 3D) sale combate3d viaggi3d portada progresso entrada red (sin parte, todas de tres en tres)
+// Partes, independientes entre sí: inicio misiones1-9 reto1-9 lugares1-5 incontro tren trenve niveles practica fluidez funzioni capitoli tres1-10 (vista 3D) sale combate3d viaggi3d portada progresso entrada red (sin parte, todas de tres en tres)
 // Pulsa como una persona (clics, toques y teclas), falla alguna pregunta a propósito y comprueba lo que queda guardado.
 const { abrir, servidor, wait } = require('./navegador'), path = require('path'), fs = require('fs'), movil = process.argv[2] !== 'pc', parte = process.argv[3] || 'todas', out = process.argv[4];
 const BOT = `(() => {
@@ -53,7 +53,8 @@ const PARTES = {
   async reto5(c) { await c.seguir({ quests: { q_alluvione: 9 }, level: 5, map: 'signoria', x: 20, y: 20 }); await c.reto('signoria'); },
   async reto6(c) { await c.seguir({ quests: { q_lettera: 9 }, level: 6, adhesivos: ['colosseo', 'centro', 'trastevere', 'duomo', 'signoria'], map: 'oltrarno', x: 28, y: 20 }); await c.reto('oltrarno'); c.must(/Gino/.test(await c.b.ev(`objective().txt`)), 'el objetivo final no es Gino'); },
   async lugares3(c) { const { b, step, must, foto } = c; await c.seguir({ level: 4, map: 'duomo', x: 6, y: 9 }, `ALL.slice(0,30).forEach(e=>S.known[e.id]={m:2,ok:2,ko:0,due:0})`); const escena = async d => { await b.ev(`BOT.door('${d}',[/Salir/])`); must(await b.ev(`S.esc['${d}']>0`), 'escena ' + d); };
-    await escena('museo'); await b.ev(`BOT.door('metro',[/Signoria/])`); must(await b.ev(`G.mapId`) === 'signoria', 'tranvía'); for (const d of ['osteria', 'comune']) await escena(d); step('museo, osteria y Comune'); await b.ev(`goMap('oltrarno',...MAPS.oltrarno.arrive)`); for (const d of ['bottega', 'caffe']) await escena(d); await b.ev(`BOT.door('studio',[/viajar/])`); step('Oltrarno');
+    await escena('museo'); await b.ev(`BOT.door('metro',[/Signoria/])`); must(await b.ev(`G.mapId`) === 'signoria', 'tranvía'); for (const d of ['osteria', 'comune']) await escena(d); step('museo, osteria y Comune'); await b.ev(`goMap('oltrarno',...MAPS.oltrarno.arrive)`); for (const d of ['bottega', 'caffe']) await escena(d); await b.ev(`BOT.door('studio',[/viajar/])`); step('Oltrarno'); },
+  async incontro({ b, step, seguir }) { await seguir({ level: 4, map: 'oltrarno', x: 25, y: 35 }, `ALL.slice(0,30).forEach(e=>S.known[e.id]={m:2,ok:2,ko:0,due:0})`);
     await b.ev(`(async()=>{const n0=S.stats.battles;BOT.wild=1;BOT.fail=0;for(let i=0;i<60&&S.stats.battles===n0;i++)await BOT.walk(22+(i&1)*6,35+(i>>1)%2);if(S.stats.battles===n0)throw new Error('sin encuentros');})()`); step('encuentro en el jardín'); },
   async tren(c) { const { b, step, must, foto } = c; await c.seguir({ level: 2, map: 'trastevere', x: 23, y: 28 }, `ALL.slice(0,12).forEach(e=>S.known[e.id]={m:1,ok:1,ko:0,due:0})`);
     await b.ev(`BOT.door('stazione',[{test:t=>/Coger/.test(t)&&!BOT.t++},/Firenze/,/Salir/]),0`).catch(() => { }); must(await b.ev(`G.mapId`) === 'trastevere', 'el tren debería estar cerrado en A2'); step('cerrado sin pegatina'); await b.ev(`S.adhesivos=['colosseo','centro','trastevere'];BOT.t=0;0`); must(/tren/.test(await b.ev(`objective().txt`)), 'el objetivo no manda al tren');

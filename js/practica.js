@@ -30,7 +30,7 @@ async function teach(list) {
 }
 
 // ---------- preguntas ----------
-const glosses = s => s.replace(/\([^)]*\)/g, '').toLowerCase().split(/[;,/]/).map(x => x.trim().replace(/^(el|la|los|las|un|una) /, '')).filter(Boolean);
+const GLOSS = new Map(), glosses = s => { let g = GLOSS.get(s); if (!g) GLOSS.set(s, g = glossList(s)); return g; }, glossList = s => s.replace(/\([^)]*\)/g, '').toLowerCase().split(/[;,/]/).map(x => x.trim().replace(/^(el|la|los|las|un|una) /, '')).filter(Boolean);
 const bare = it => it.replace(/^(il|lo|la|i|gli|le) |^l[’']/i, ''), artOf = it => (it.match(/^(il|lo|la|i|gli|le)(?= )|^l[’']/i) || [''])[0].replace("'", '’'), clash = (a, b) => { const x = glosses(a.es); return glosses(b.es).some(g => x.includes(g)); };
 const lev = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; } return p[b.length]; };
 // Tres opciones falsas creíbles: misma clase de palabra, mejor del mismo tema, y sin significados compartidos
