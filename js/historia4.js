@@ -26,3 +26,7 @@ TEXTOS.push(
 { const T = { nina: 'digitale', marta: 'emozioni', ruggero: 'corpo', sandro: 'commissioni', toni: 'tempolibero', campanaro: 'segnali', arlecchino: 'conversare', stagista: 'ufficio' };
   for (const z of Object.values(ZONAS)) for (const n of z.npcs) if (T[n.id]) n.t = [...n.t, T[n.id]];
   for (const m of Object.values(MAPS)) for (const n of m.npcs) if (T[n.id]) n.t = ZONAS[m.id].npcs.find(x => x.id === n.id).t; }
+// Ampliación de A1 y A2, repartida por Roma. Van delante de los temas propios para que se enseñen después de ellos
+{ const T = { giulia: ['persone_a1', 'legami'], nonna: ['casa_a1', 'oggetti'], barista: ['cibo', 'lavoro_a2'], vigile: ['mestieri', 'servizi'], centurione: ['paroline', 'numeri_a2'], foto: ['clima', 'comunicare'], gelataia: ['avverbi'], signora: ['materiali'], nonno: ['giornata', 'tempo_a2'], studentessa: ['studio'], verdura: ['cucinare_a2'], cameriere: ['albergo'], dottoressa: ['verbi_a2'], carla: ['qualita'], gino: ['natura_a2'], ragazzo: ['svaghi'], padre: ['societa_a2'] };
+  for (const z of Object.values(ZONAS)) for (const n of z.npcs) if (T[n.id]) n.t = [...T[n.id], ...n.t];
+  for (const m of Object.values(MAPS)) for (const n of m.npcs) if (T[n.id]) n.t = ZONAS[m.id].npcs.find(x => x.id === n.id).t; }
