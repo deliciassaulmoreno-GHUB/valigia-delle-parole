@@ -11,7 +11,7 @@ function loadMap(id, x, y, dir) {
   MAPS[id].npcs.forEach(homeNPC);
   if (!free(id, x, y)) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]]) if (free(id, x + a, y + b)) { x += a; y += b; break; }
   G.mapId = id; G.map = MAPS[id]; S.map = id; S.x = x; S.y = y; if (dir) S.dir = dir;
-  G.mv = null; G.fx = []; G.door = null; G.going = false; G.turn = 0; G.bump = 0; G.scene = 'map'; G.stage = G.trip = null;
+  G.mv = null; G.fx = []; G.door = G.pass = null; G.going = false; G.turn = 0; G.bump = 0; G.scene = 'map'; G.stage = G.trip = null;
   const z = ZONAS[id], b = $('#banner'); b.innerHTML = `<div class="bit">${z.name}</div><div class="small">${z.es}</div>`; b.classList.remove('hidden'); b.style.animation = 'none'; void b.offsetHeight; b.style.animation = '';
   clearTimeout(G.bannerT); G.bannerT = setTimeout(() => b.classList.add('hidden'), 2600); save();
 }
@@ -21,9 +21,9 @@ const npcAt = (x, y) => G.map.npcs.find(n => (n.x === x && n.y === y) || (n.mv &
 const exitAt = (x, y) => G.map.exits.find(e => x >= e.x[0] && x <= e.x[1] && y >= e.y[0] && y <= e.y[1]);
 const blocked = (x, y) => { const t = tileAt(x, y); return t === undefined || !WALK.includes(t) || !!npcAt(x, y); };
 async function runScript(fn) { if (G.busy) return; G.busy = true; try { await fn(); save(); } catch (e) { rescue(e); } finally { G.busy = false; G.lock = true; } }
-const STEP_MS = 268, RUN_MS = 134, TURN_MS = 100, BUMP_MS = 536, STILL = ['ada', 'marina', 'dante', 'centurion'];   // quien atiende un puesto solo mira alrededor; los demás pasean
+const STEP_MS = 268, RUN_MS = 134, TURN_MS = 134, BUMP_MS = 536, DOOR_MS = 200, ESPERA = [536, 1072, 1608, 2144], STILL = ['ada', 'marina', 'dante', 'centurion'];   // quien atiende un puesto solo mira alrededor; los demás pasean
 const AL_BANCO = ['barista', 'gelataia', 'verdura', 'camerier', 'pescivendola', 'orafa', 'merlettaia', 'nonna', 'poeta', 'regista'];
-function homeNPC(n) { if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; n.hd = n.dir; } n.x = n.hx; n.y = n.hy; n.dir = n.hd; n.mv = null; n.steps = 0; n.wait = 600 + Math.random() * 2600; }
+function homeNPC(n) { if (n.hx === undefined) { n.hx = n.x; n.hy = n.y; n.hd = n.dir; } n.x = n.hx; n.y = n.hy; n.dir = n.hd; n.mv = null; n.steps = 0; n.wait = pick(ESPERA); }
 // Pasean a una casilla de su sitio y por terreno despejado, para no cerrar nunca el paso
 function canStroll(n, x, y) {
   if (Math.abs(x - n.hx) > 1 || Math.abs(y - n.hy) > 1 || npcAt(x, y) || exitAt(x, y) || (x === S.x && y === S.y) || (G.mv && x === S.x + G.mv.dx && y === S.y + G.mv.dy)) return false;
@@ -33,13 +33,13 @@ function updateNPCs(dt) {
   for (const n of G.map.npcs) {
     if (n.mv) { n.mv.p += dt * 16 / STEP_MS; if (n.mv.p >= 16) { n.mv = null; n.steps++; } continue; }
     if (G.busy || modals.length || n.boss || STILL.includes(n.look) || (n.wait -= dt) > 0) continue;
-    n.wait = 700 + Math.random() * 2800; const d = pick(DIRK), [dx, dy] = DIRS[d]; n.dir = d;
-    if (!AL_BANCO.includes(n.look) && Math.random() < .6 && canStroll(n, n.x + dx, n.y + dy)) { n.x += dx; n.y += dy; n.mv = { dx, dy, p: 0 }; }
+    n.wait = pick(ESPERA); const d = pick(DIRK), [dx, dy] = DIRS[d]; n.dir = d;
+    if (!AL_BANCO.includes(n.look) && canStroll(n, n.x + dx, n.y + dy)) { n.x += dx; n.y += dy; n.mv = { dx, dy, p: 0 }; }
   }
 }
 const stepFrame = (p, n) => p < 8 ? 1 + (n % 2) : 0;
 function updateMap(dt) {
-  updateNPCs(dt); G.fx = G.fx.filter(f => (f.t += dt) < f.ms); if (G.door) G.door.k = clamp(G.door.k + (G.door.open ? dt : -dt) / 200);
+  updateNPCs(dt); G.fx = G.fx.filter(f => (f.t += dt) < f.ms); if (G.door) G.door.k = clamp(G.door.k + (G.door.open ? dt : -dt) / DOOR_MS);
   let rest = 0;
   if (G.mv) { G.mv.p += dt * 16 / (G.mv.run ? RUN_MS : STEP_MS); if (G.mv.p < 16) return; rest = G.mv.p - 16; S.x += G.mv.dx; S.y += G.mv.dy; G.mv = null; G.stepN++; onStep(); }
   if (G.busy || modals.length) { G.going = false; G.bump = 0; return; }
@@ -56,10 +56,13 @@ function updateMap(dt) {
 const lockMsg = id => { const p = ORDEN[ORDEN.indexOf(id) - 1]; return [`Este camino lleva a <b>${ZONAS[id].name}</b>. Primero consigue la pegatina de <b>${ZONAS[p].name}</b>: ${objective(p).txt}`]; };
 // En la vista 3D se entra: la sala se recorre andando y se habla con quien atiende
 async function openDoor(x, y) {
-  const d = G.map.doors[x + ',' + y]; G.door = { x, y, k: 0, open: true }; sfx('door'); await sleep(230); const room = TRES.on() ? SCENE3.inside(d) : null;
-  try { if (room) { await fadeTo(1, 180); room.t0 = G.t; G.stage = room; await fadeTo(0, 180); await SCENE3.roomWalk(room, () => doorEvent(d)); } else await doorEvent(d); }
-  finally { if (G.door) G.door.open = false; if (room && G.stage === room) { await fadeTo(1, 180); G.stage = null; await fadeTo(0, 180); } }
+  const d = G.map.doors[x + ',' + y], open = async () => { G.door = { x, y, k: 0, open: true }; sfx('door'); await sleep(DOOR_MS); }; await open(); await passDoor(false); G.door.open = false; await sleep(DOOR_MS); const room = TRES.on() ? SCENE3.inside(d) : null;
+  try { if (room) { await fadeTo(1); room.t0 = G.t; G.stage = room; await fadeTo(0); await SCENE3.roomWalk(room, () => doorEvent(d)); } else await doorEvent(d); }
+  finally { if (room && G.stage === room) { await fadeTo(1); G.stage = null; await fadeTo(0); } if (G.pass) { await open(); S.dir = OPP[S.dir]; await passDoor(true); G.door.open = false; } }      // si no se ha ido a otra zona, sale por la misma puerta
 }
+// Entra o sale andando por la puerta: un paso normal; dentro no se le ve
+async function passDoor(out) { const [dx, dy] = DIRS[out ? OPP[S.dir] : S.dir], q = G.pass = { dx, dy, out, t0: G.t }; while (G.pass === q && passing().p < 16) await sleep(16); if (G.pass !== q) return; G.stepN++; G.pass = out ? null : { dx, dy, hid: true }; }
+function passing() { const q = G.pass; if (!q) return null; if (q.hid) return { p: 0, x: q.dx * 16, y: q.dy * 16, hid: true }; const p = Math.min(16, (G.t - q.t0) * 16 / STEP_MS), k = q.out ? 16 - p : p; return { p, x: q.dx * k, y: q.dy * k }; }
 function onStep() {
   const ex = exitAt(S.x, S.y); if (ex) return runScript(() => goMap(ex.to, ex.tx, ex.ty));
   if (tileAt(S.x, S.y) === ',' && Math.random() < .12) runScript(wildBattle);
@@ -73,7 +76,7 @@ function mapPress(k) {
     if (t === 'D') return runScript(() => openDoor(x, y));
   } else if (k === 'b' || k === 'start') runScript(mainMenu);
 }
-function playerFrame() { if (G.mv) return G.mv.run ? (G.mv.p < 10 ? 4 + (G.stepN % 2) : 3) : stepFrame(G.mv.p, G.stepN); if (G.bump) return G.bump < BUMP_MS / 2 ? 1 + (G.bumpN % 2) : 0; return G.turn > TURN_MS / 3 ? 1 : 0; }
+function playerFrame() { if (G.pass) return stepFrame(passing().p, G.stepN); if (G.mv) return G.mv.run ? (G.mv.p < 10 ? 4 + (G.stepN % 2) : 3) : stepFrame(G.mv.p, G.stepN); if (G.bump) return G.bump < BUMP_MS / 2 ? 1 + (G.bumpN % 2) : 0; return G.turn > TURN_MS / 2 ? 1 : 0; }
 function drawReflection(o, m, t) {
   const tx = Math.floor(o.x / 16), ty = Math.floor((o.y - 8) / 16) + 1, wet = (x, y) => (m.gnd[y] || [])[x] === '~'; if (!wet(tx, ty)) return;
   const top = ty * 16 + 9, wob = [0, 1, 0, -1][Math.floor(t / 320) & 3]; ctx.save(); ctx.beginPath();
@@ -83,20 +86,20 @@ function drawReflection(o, m, t) {
 // Globo sobre la cabeza: ! misión, … algo nuevo que aprender, ★ reto, …C (verde) conversación con tus palabras
 const markS = k => pxSprite('mark_' + k, 13, 14, 6, 13, P => { P.ell(.5, -7, 5.5, 5, 'white', { k: 0, b: .45 }).poly([[-1, -3], [3, -3], [0, 0]], 'white', { l: .95 }); if (k === '!') P.rect(0, -10, 2, 4, 'red', .5).rect(0, -5, 2, 1, 'red', .5); else if (k === '★') P.poly([[1, -11], [2.4, -8.4], [5, -8], [3, -6], [3.6, -3.4], [1, -4.8], [-1.6, -3.4], [-1, -6], [-3, -8], [-.4, -8.4]], 'gold', { l: .55 }); else if (k === '▣') P.rect(-2, -11, 5, 3, 'red', .35).rect(-1, -8, 3, 2, 'red', .5).rect(-4, -6, 9, 2, 'red', .5); else { const c = k === '…C' ? 'leaf' : 'blue'; P.rect(-3, -7, 2, 2, c, .4).rect(0, -7, 2, 2, c, .4).rect(3, -7, 2, 2, c, .4); } });
 function drawMap() {
-  const m = G.map, art = getMapArt(G.mapId), mw = m.gnd[0].length, mh = m.gnd.length, q = Math.round, t = G.t; let px = S.x * 16, py = S.y * 16; if (G.mv) { px += G.mv.dx * G.mv.p; py += G.mv.dy * G.mv.p; }
+  const m = G.map, art = getMapArt(G.mapId), mw = m.gnd[0].length, mh = m.gnd.length, q = Math.round, t = G.t; let px = S.x * 16, py = S.y * 16; if (G.mv) { px += G.mv.dx * G.mv.p; py += G.mv.dy * G.mv.p; } const pas = passing(); if (pas) { px += pas.x; py += pas.y; }
   const cx = q(clamp(px - 112, 0, mw * 16 - W)), cy = q(clamp(py - 72, 0, mh * 16 - H)), x0 = Math.floor(cx / 16), y0 = Math.floor(cy / 16);
   ctx.drawImage(art.base, cx, cy, W, H, 0, 0, W, H); ctx.save(); ctx.translate(-cx, -cy);
   const each = f => { for (let y = y0; y <= y0 + VH; y++) for (let x = x0; x <= x0 + VW; x++) if (m.gnd[y] && m.gnd[y][x]) f(x, y, m.gnd[y][x]); }, sway = [0, 1, 0, -1][Math.floor(t / 270) & 3];
   each((x, y, c) => { if (c === '~') drawRipples(ctx, x * 16, y * 16, x, y, t); else if (sway) { const f = flowerPatch(m, G.mapId, x, y, sway); if (f) ctx.drawImage(f, x * 16, y * 16); } });
   const list = art.objs.filter(o => o.x - o.s.ax < cx + W && o.x - o.s.ax + o.s.w > cx && o.y + 8 > cy && o.y - o.s.h < cy + H), marks = [];
   m.npcs.forEach(n => { const b = n.mv ? 16 - n.mv.p : 0, nx = n.x * 16 - (n.mv ? n.mv.dx * b : 0), ny = n.y * 16 - (n.mv ? n.mv.dy * b : 0), k = markOf(n); list.push({ s: charSprite(n.look, n.dir, n.mv ? stepFrame(n.mv.p, n.steps) : 0), x: q(nx + 8), y: q(ny + 14), key: ny + 2, who: 1 }); if (k) marks.push([k, q(nx + 8), q(ny - 10 + Math.sin(t / 260) * 1.5)]); });
-  const me = { s: charSprite(S.look, S.dir, playerFrame()), x: q(px + 8), y: q(py + 14), key: py + 2, me: 1, who: 1 }; list.push(me); list.forEach(o => { if (o.who) drawReflection(o, m, t); }); if (G.door && G.door.k) list.push({ door: G.door, key: G.door.y * 16 + 9 });
+  const me = { s: charSprite(S.look, S.dir, playerFrame()), x: q(px + 8), y: q(py + 14), key: py + 2, me: 1, who: 1 }; if (pas) me.key = G.door ? G.door.y * 16 + 10 : me.key; if (!pas || !pas.hid) list.push(me); list.forEach(o => { if (o.who) drawReflection(o, m, t); }); if (G.door && G.door.k) list.push({ door: G.door, key: G.door.y * 16 + 9 });
   const under = [[S.x, S.y]]; if (G.mv) under.push([S.x + G.mv.dx, S.y + G.mv.dy]); const wild = under.some(([x, y]) => tileAt(x, y) === ',');
   list.sort((a, b) => a.key - b.key).forEach(o => {
     if (o.door) return drawDoorway(ctx, o.door.x * 16, o.door.y * 16 + 13, o.door.k); blit(ctx, o.s, o.x, o.y);
     if (o.me) under.forEach(([x, y]) => { if (tileAt(x, y) !== ',') return; const f = G.fx.find(f => f.x === x && f.y === y); if (f) drawRustle(ctx, x * 16, y * 16, f.t / f.ms); else blit(ctx, tallTop(), x * 16 + 8, y * 16 + 16); });
   });
-  if (!wild) { ctx.globalAlpha = .35; blit(ctx, me.s, me.x, me.y); ctx.globalAlpha = 1; }                                       // silueta si queda detrás de algo
+  if (!wild && !pas) { ctx.globalAlpha = .35; blit(ctx, me.s, me.x, me.y); ctx.globalAlpha = 1; }                                       // silueta si queda detrás de algo
   { const T = TIMBRI[G.mapId]; if (T && !S.timbri[G.mapId]) { const k = Object.keys(m.signs).find(k => m.signs[k] === T[0]); if (k) { const [x, y] = k.split(',').map(Number); marks.push(['▣', x * 16 + 8, q(y * 16 + 2 + Math.sin(t / 260) * 1.5)]); } } }
   marks.forEach(([k, x, y]) => blit(ctx, markS(k), x, y)); ctx.restore();
 }
@@ -190,12 +193,22 @@ async function runEscena(id) {
 }
 
 // ---------- duelos ----------
-function hpBar(v, m) { const p = Math.max(0, v / m * 100), c = p > 50 ? '#3ac060' : p > 20 ? '#f2c12e' : '#e84a3a'; return `<div class="hp"><span>PS</span><div class="bar"><i style="width:${p}%;background:${c}"></i></div></div>`; }
-const hudFoe = () => { const b = G.battle; if (!b) return; $('#bFoe').innerHTML = `<div class="hn">${esc(b.name)}</div>${hpBar(b.hp, b.max)}`; $('#bMe').innerHTML = `<div class="hn">${esc(S.name)} <span class="hj">⚡ ${S.hp}/${maxHP()}</span></div>${hpBar(S.hp, maxHP())}`; };
+function hpBar(v, m) { const p = Math.max(0, v / m * 100), c = p > 50 ? '#3ac060' : p > 20 ? '#f2c12e' : '#e84a3a'; return `<div class="hp"><span>PS</span><div class="bar"><i style="width:${p}%;background:${c}" data-p="${p}"></i></div></div>`; }
+// La barra baja poco a poco, punto a punto
+function hpMove(el, v, m) { const i = el.querySelector('.bar i'), d = document.createElement('div'); d.innerHTML = hpBar(v, m); const n = d.querySelector('i'), ms = Math.abs(i.dataset.p - n.dataset.p) * 8; i.style.transition = `width ${ms}ms linear, background 0s ${ms / 2}ms`; i.style.width = n.style.width; i.style.background = n.style.background; i.dataset.p = n.dataset.p; return ms; }
+const hudFoe = () => { const b = G.battle; if (!b) return 0; if (b.hud) { $('#bMe .hv').textContent = `⚡ ${S.hp}/${maxHP()}`; return Math.max(hpMove($('#bFoe'), b.hp, b.max), hpMove($('#bMe'), S.hp, maxHP())); } b.hud = 1; $('#bFoe').innerHTML = `<div class="hn">${esc(b.name)}</div>${hpBar(b.hp, b.max)}`; $('#bMe').innerHTML = `<div class="hn">${esc(S.name)} <span class="hj hv">⚡ ${S.hp}/${maxHP()}</span></div>${hpBar(S.hp, maxHP())}`; return 0; };
+// Ritmo del combate: los dos entran deslizándose desde lados opuestos; quien pega embiste, y quien recibe parpadea antes de que baje su barra
+const SLIDE_MS = 2010, COLPO_MS = 170, BLINK_MS = 536, SINK_MS = 268;
+const dark = s => { const c = mkCanvas(s.c.width, s.c.height), g = c.getContext('2d'); g.drawImage(s.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(66,66,66,.63)'; g.fillRect(0, 0, c.width, c.height); return { ...s, c }; };
 function drawBattle() {
-  const b = G.battle, t = G.t; ctx.drawImage(backdrop(G.mapId), 0, 0); const inn = Math.max(0, 1 - (t - b.t0) / 500), hit = Math.max(0, 1 - (t - (b.hitT || -1e9)) / 350), hurt = Math.max(0, 1 - (t - (b.hurtT || -1e9)) / 350), sh = x => Math.round(Math.sin(t / 22) * 4 * x);
-  if (!b.gone || t - b.goneT < 500) { ctx.globalAlpha = b.gone ? 1 - (t - b.goneT) / 500 : 1; if (!(hit && Math.floor(t / 60) & 1)) blit(ctx, b.s, 176 + Math.round(inn * 90) + sh(hit), 92 + (b.big ? 0 : Math.round(Math.sin(t / 420) * 1.4)), 1); ctx.globalAlpha = 1; }
-  if (!(hurt && Math.floor(t / 60) & 1)) blit(ctx, charSprite(S.look, 'up', 0, 2), 58 - Math.round(inn * 90) + sh(hurt), 118);
+  const b = G.battle, t = G.t, R = Math.round; ctx.drawImage(backdrop(G.mapId), 0, 0);
+  const sl = b.slide(), h = t - (b.hitT ?? -1e9), s = t - (b.hurtT ?? -1e9), lunge = x => x < 0 || x > 268 ? 0 : x < 134 ? x / 134 : 2 - x / 134, off = x => x >= 0 && x < BLINK_MS && !(Math.floor(x / 67) & 1), sh = x => x >= 0 && x < 200 ? [3, -3][Math.floor(x / 33) & 1] : 0;
+  ctx.fillStyle = 'rgba(30,20,50,.14)'; [[176 - sl * W, 92, 44, 9], [58 + sl * W, 118, 40, 8]].forEach(([x, y, a, c]) => { ctx.beginPath(); ctx.ellipse(R(x), y, a, c, 0, 0, 7); ctx.fill(); });      // cada uno entra con su suelo
+  // quien cae se hunde tras su suelo
+  const fig = (sp, x, y, t1) => { const g = t1 === undefined ? 0 : Math.min(1, (t - t1) / SINK_MS); if (g >= 1) return; ctx.save(); if (g) { ctx.beginPath(); ctx.rect(0, 0, W, y + 3); ctx.clip(); } blit(ctx, sp, R(x), R(y + g * sp.h)); ctx.restore(); };
+  const fx = 176 - sl * W - lunge(s) * 18 + sh(h - COLPO_MS), fy = 92 + lunge(s) * 8; if (!off(h - COLPO_MS)) { fig(b.s, fx, fy, b.goneT); const k = b.kind === 'wild' ? 1 - clamp((t - b.t0 - SLIDE_MS) / SINK_MS) : 0; if (k) { ctx.globalAlpha = k; fig(b.dk = b.dk || dark(b.s), fx, fy); ctx.globalAlpha = 1; } }
+  if (!off(s - COLPO_MS)) fig(charSprite(S.look, 'up', 0, 2), 58 + sl * W + lunge(h) * 18 + sh(s - COLPO_MS), 118 - lunge(h) * 8 + (b.ask ? 1 + R(Math.sin(t / 97.4)) : 0), b.lostT);      // mientras eliges, se mece un píxel
+  const star = (x, y, k) => { if (k < 0 || k > 1) return; for (let i = 0; i < 8; i++) { const a = i * .785, r = 4 + k * 13, z = k < .5 ? 3 : 2; ctx.fillStyle = i & 1 ? '#ffe060' : '#fff'; ctx.fillRect(R(x + Math.cos(a) * r), R(y + Math.sin(a) * r), z, z); } }; star(170, 66, (h - COLPO_MS) / 200); star(62, 92, (s - COLPO_MS) / 200);
 }
 function pickNewWord(z) {
   const L = S.level, cand = ALL.filter(e => isWord(e) && !S.known[e.id] && e.lvl <= L + 1 && e.lvl >= L - 1), T = zoneTemas(z), reg = cand.filter(e => T.has(e.tema)), pool = reg.length ? reg : cand; if (!pool.length) return null;
@@ -208,20 +221,22 @@ function pickEntry(b, last, count) {
   if (!l.length) l = gram.length ? gram : VOCAB.slice(0, 5); if (l.length > 1) l = l.filter(e => e.id !== last); return weighted(l, e => (T.has(e.tema) ? 3 : 1) * (6 - mastery(e.id)) * (((S.known[e.id] || {}).due || 0) <= Date.now() ? 3 : 1));
 }
 async function battle(cfg) {
-  if (S.hp < 1) S.hp = maxHP(); sfx('enc'); for (let i = 0; i < 3; i++) { G.flash = 1; await sleep(80); G.flash = 0; await sleep(80); } await wipe(0, 1, 420);
-  const b = G.battle = { ...cfg, max: cfg.hp, t0: G.t, zone: G.mapId }; G.scene = 'battle'; wipe(1, 0, 320); $('#banner').classList.add('hidden'); hudFoe(); $('#bhud').classList.remove('hidden');
+  if (S.hp < 1) S.hp = maxHP(); sfx('enc'); if (CALMO) await fadeTo(1); else { await trans('gray', 536); await (cfg.kind === 'wild' ? trans('slice', 520) : trans('ruote', 1140)); }
+  const b = G.battle = { ...cfg, max: cfg.hp, t0: CALMO ? G.t - SLIDE_MS : G.t, zone: G.mapId, slide: () => Math.max(0, 1 - (G.t - b.t0) / SLIDE_MS) }; G.scene = 'battle'; $('#banner').classList.add('hidden');
+  if (CALMO) await fadeTo(0); else trans('apre', 640); while (b.slide() > 0) await sleep(16); hudFoe(); $('#bhud').classList.remove('hidden'); if (!CALMO) await sleep(390);
   if (b.kind === 'wild') {
     await say([[`${b.name} ha rubato una parola!`, `¡<b>${cap1(b.es)}</b> ha robado una palabra!`]]); if (!S.flags['seen_' + b.id]) { S.flags['seen_' + b.id] = 1; await say(['Los animales de la calle se llevan palabras sueltas y no las devuelven así como así: solo se calman si les respondes bien en italiano.']); }
     const w = pickNewWord(b.zone); if (w) { await teachCard(w, `¡${cap1(b.es)} suelta una palabra nueva!`); learn(w.id); b.fresh = w; }
   } else await say([...(b.intro ? [b.intro] : []), `¡<b>${esc(b.name)}</b> te desafía! Cada respuesta correcta es un golpe.`]);
-  let run = 0, last = null, n = 0;
+  let run = 0, last = null, n = 0, fled = false; const ask = x => { b.ask = x; $('#bMe').classList.toggle('bob', x); };
   while (b.hp > 0 && S.hp > 0) {
-    const e = pickEntry(b, last, n++); last = e.id; const r = await askQ(makeQ(e), {}); record(e, r.ok, r.soft);
-    if (r.ok) { b.combo = ++run >= 3; if (b.combo) toast('🔥 ¡Combo! Daño ×2'); b.hp = Math.max(0, b.hp - (b.combo ? 2 : 1)); b.hitT = G.t; sfx('hit'); } else { run = 0; b.combo = false; S.hp--; b.hurtT = G.t; } hudFoe(); await sleep(500);
+    const e = pickEntry(b, last, n++); last = e.id; ask(true); const r = await askQ(makeQ(e), { flee: b.kind === 'wild' }); ask(false); if (r.flee) { fled = true; break; } record(e, r.ok, r.soft);
+    if (r.ok) { b.combo = ++run >= 3; if (b.combo) toast('🔥 ¡Combo! Daño ×2'); b.hp = Math.max(0, b.hp - (b.combo ? 2 : 1)); b.hitT = G.t; } else { run = 0; b.combo = false; S.hp--; b.hurtT = G.t; } await sleep(COLPO_MS); sfx('hit'); await sleep(BLINK_MS); await sleep(hudFoe() + 120);
   }
   const won = b.hp <= 0; if (won) { b.gone = true; b.goneT = G.t; await sleep(600); S.stats.battles++; const xp = b.kind === 'wild' ? 10 : 30; await say([b.kind === 'wild' ? `¡Has calmado a ${b.es}! Devuelve la palabra y se va. (+${xp} XP)`.replace(' a el ', ' al ') : `¡Has vencido a ${esc(b.name)}! (+${xp} XP)`]); gain(xp); }
-  else await say(['¡Te has quedado sin energía!', 'No pasa nada: <b>lo aprendido no se pierde</b>. Repasa en el diccionario las palabras falladas. Vuelves al último lugar donde descansaste.']);
-  await fadeTo(1); $('#bhud').classList.add('hidden'); G.battle = null; G.scene = 'map'; if (!won) { S.hp = maxHP(); loadMap(S.home.map, S.home.x, S.home.y, 'down'); } save(); await fadeTo(0); return won;
+  else if (fled) { sfx('door'); await say(['¡Has escapado sin problemas!']); }
+  else { b.lostT = G.t; await sleep(400); await say(['¡Te has quedado sin energía!', 'No pasa nada: <b>lo aprendido no se pierde</b>. Repasa en el diccionario las palabras falladas. Vuelves al último lugar donde descansaste.']); }
+  await fadeTo(1); $('#bhud').classList.add('hidden'); G.battle = null; G.scene = 'map'; if (!won && !fled) { S.hp = maxHP(); loadMap(S.home.map, S.home.x, S.home.y, 'down'); } save(); await fadeTo(0); return won;
 }
 async function wildBattle() { const id = pick(BICHOS_DE[cityOf(S.map)]), B = BICHOS[id]; await battle({ kind: 'wild', id, name: cap1(B.it), es: B.es, s: bichoS(id), hp: 3 + (S.level >= 3 ? 1 : 0) }); }
 async function boss(n) {

@@ -74,7 +74,6 @@ function backdrop(id) {
   else if (id === 'sanmarco') { at('sanmarco', 14, 5, {}, 8, 91); at('campanile', 3, 3, {}, 200, 96); }
   else if (id === 'burano') { [['e8543c', 1], ['3c8cd0', 2], ['f0b428', 1], ['58ac5c', 1], ['e87ca4', 2]].forEach(([c, n], i) => at('casab', 4, 3, { c, n, t: ['white', 'red', 'blue'][i % 3] }, -40 + i * 64, 90)); }
   else { at('palazzo', 6, 4, { n: 3, col: 'ocra' }, -20, 90); at('palazzo', 7, 4, { n: 2, col: 'rosa', hiedra: 1 }, 76, 90); at('palazzo', 6, 4, { n: 3, col: 'crema' }, 188, 90); }
-  if (!dusk) { g.fillStyle = 'rgba(30,20,50,.12)'; g.beginPath(); g.ellipse(176, 92, 44, 9, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(58, 118, 40, 8, 0, 0, 7); g.fill(); }
   return (bgCache[id] = cvs);
 }
 function drawTitle() {

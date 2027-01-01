@@ -41,6 +41,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 - **Frases que no te salieron**: lo que falla en cualquier conversación vuelve al cabo de 1, 3 y 7 días, en «Hoy te toca» y en Hablar y conversar.
 - **Hablar y conversar**: 135 frases hechas con repaso espaciado, 16 conversaciones con modelo de B1 y B2 (eligiendo, escribiendo o hablando), 12 relatos para hablar o escribir sin guion y dictado. El juego compara lo escrito con un modelo y otras formas válidas; no corrige textos libres ni evalúa la pronunciación.
 - Hablar en voz alta: modelo, grabación, comparación y autovaloración. Fallar nunca quita lo aprendido.
+- **Ritmo de los RPG de Game Boy Advance**, con dibujos propios: andar, correr, girar y chocar a sus tiempos; texto letra a letra (lento, medio, rápido o de golpe, en Opciones); se entra y se sale andando por las puertas; en los combates, paso a gris, pantalla cortada o ruedas, figuras que entran deslizándose, embestida, parpadeo y barra que baja poco a poco. De los animales se puede huir. Con «reducir movimiento» en el dispositivo, todo esto se simplifica.
 - **Vista 3D (beta)**: se enciende en el menú. Las nueve zonas con cámara que gira (Q y E, botones ⟲ ⟳ o arrastrando), once interiores por los que se anda, combates, andenes, viajes en metro, tranvía, vaporetto y tren, y portada. Si el dispositivo no puede con ella, el juego vuelve solo a la vista de siempre.
 
 ## Voz y privacidad
