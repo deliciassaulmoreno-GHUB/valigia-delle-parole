@@ -149,7 +149,7 @@ async function talkNPC(n) {
   for (;;) {
     const L = teachable(n), T = temasOf(n), mine = knownList(e => T.includes(e.tema)), opts = [], add = (t, f) => opts.push([t, f]);
     if (n.boss && !hasSticker(G.mapId)) add('★ ¡Te reto!', () => boss(n)); if (n.boss && hasSticker(G.mapId)) add('⚔️ Combate de práctica <small>sin premio, con XP</small>', () => bossBattle(n, true));
-    if (L.length) add(`📗 Aprender palabras <small>quedan ${L.length}</small>`, () => teach(L));
+    if (L.length) add(`📗 Aprender palabras <small>quedan ${L.length}</small>`, async () => { await teach(L); S.flags.dosi = (S.flags.dosi || 0) + 1; save(); if (S.flags.dosi % 3 === 0) await offerText(n.name); });
     if (n.drill) add(DRILLS[n.drill].btn, () => round(DRILLS[n.drill].make(6), { title: DRILLS[n.drill].title }));
     if (mine.length >= 4) add('💬 Charlar y repasar', () => round(weakFirst(mine).slice(0, 6).map(e => makeQ(e)), { title: n.name }));
     if (mine.length >= 4) add('🎙 Practicar en voz alta', () => speakList(shuffle(mine.filter(e => e.ex && e.ex.length < 60)).slice(0, 3).map(e => ({ it: e.ex, es: e.exEs }))));
@@ -168,7 +168,7 @@ async function doorEvent(id) {
     await fadeTo(1); S.hp = maxHP(); S.home = { map: S.map, x: S.x, y: S.y }; save(); sfx('heal'); await sleep(700); await fadeTo(0); await say([['La padrona', 'Riposi bene! La sua camera è sempre pronta.', '¡Descanse bien! Su habitación está siempre lista.'], '💛 Has recuperado toda tu energía y se ha guardado la partida.']);
   } else if (id === 'metro') return metro(); else if (id === 'stazione') return stazione();
   else if (scene) { if (await runEscena(id)) return; }
-  else if (id === 'libreria') { await say([['Il libraio', 'Benvenuti! Cerca qualcosa da leggere?', '¡Bienvenidos! ¿Busca algo para leer?']]); const i = await choose([`📖 Un anno in Italia <small>una historia por capítulos</small>`, '📚 Postales y lecturas cortas'], { cls: 'wide' }); if (i === 0) await annoMenu(); else if (i === 1) await textos(); }
+  else if (id === 'libreria') { await say([['Il libraio', 'Benvenuti! Cerca qualcosa da leggere?', '¡Bienvenidos! ¿Busca algo para leer?']]); const i = await choose([`📖 Un anno in Italia <small>una historia por capítulos</small>`, '📚 Lecturas, escuchas y postales'], { cls: 'wide' }); if (i === 0) await annoMenu(); else if (i === 1) await textos(); }
   else if (id === 'studio') { await say([S.map === 'burano' ? ['Ines', 'Entra, entra. Qui Lucia faceva scuola: di’ una frase, che io intanto conto i punti.', 'Pasa, pasa. Aquí daba clase Lucia: di una frase, que yo mientras cuento los puntos.'] : ['Ada', 'Prego, la camera oscura è di là. Raccontami una frase, io intanto stampo.', 'Adelante, el cuarto oscuro está por ahí. Cuéntame una frase, yo mientras revelo.']]); await speakMenu(); }
   else if (id === 'chiesa') await say([['Il parroco', 'I mosaici sono del dodicesimo secolo. Accenda la luce, ma parli piano!', 'Los mosaicos son del siglo XII. ¡Encienda la luz, pero hable bajito!'], '✨ Los mosaicos dorados de Santa Maria brillan en silencio.']);
   else if (id === 'casa') { await say([['La signora Carla', 'È la casa di Lucia. Leggi ad alta voce: qui le parole suonano meglio.', 'Es la casa de Lucia. Lee en voz alta: aquí las palabras suenan mejor.']]); await speakMenu(); }

@@ -134,7 +134,7 @@ async function daily() {
 }
 async function practiceMenu() {
   for (;;) {
-    const n = stuckList().length, d = dueList().length, O = [[`🔁 Repasar <small>${d ? `te tocan ${d}` : 'nada pendiente'}</small>`, review], [`🔥 Práctica del día <small>${S.day.d === today() ? 'hecha hoy ✓' : `racha: ${streak()}`}</small>`, daily], [`📖 Un anno in Italia <small>${capDone()} de ${ANNO.length} capítulos</small>`, annoMenu], ['🗣 Hablar y conversar <small>frases, diálogos, relatos y dictado</small>', fluidezMenu], ['✍️ Escribir <small>con teclado, sin opciones</small>', () => round(DRILLS.scrivi.make(8), { title: 'Escribir' })], ['🎧 Escuchar <small>en la calle, en clase y dictado</small>', ascoltoMenu], ['📗 Historias cortas <small>con palabras que ya conoces; tócalas para ver qué significan</small>', storyMenu], ['📚 Lecturas', textos], ['🔍 Matices', () => round(DRILLS.sfumature.make(8), DRILLS.sfumature)], ['🧩 Ordenar frases', () => round(DRILLS.ordina.make(6), { title: 'Ordenar frases' })], ['🏃 Conjugar verbos', () => round(DRILLS.verbi.make(8), { title: 'Conjugar verbos' })], ['🎯 Artículos y plurales', () => round(DRILLS.articoli.make(8), DRILLS.articoli)], ['👯 Consonantes dobles', () => round(DRILLS.doppie.make(8), DRILLS.doppie)], ['⚠️ Falsos amigos', () => round(DRILLS.falsi.make(8), DRILLS.falsi)], ['📍 Preposiciones', () => round(DRILLS.prep.make(8), DRILLS.prep)]];
+    const n = stuckList().length, d = dueList().length, O = [[`🔁 Repasar <small>${d ? `te tocan ${d}` : 'nada pendiente'}</small>`, review], [`🔥 Práctica del día <small>${S.day.d === today() ? 'hecha hoy ✓' : `racha: ${streak()}`}</small>`, daily], [`📖 Un anno in Italia <small>${capDone()} de ${ANNO.length} capítulos</small>`, annoMenu], ['🗣 Hablar y conversar <small>frases, diálogos, relatos y dictado</small>', fluidezMenu], ['✍️ Escribir <small>con teclado, sin opciones</small>', () => round(DRILLS.scrivi.make(8), { title: 'Escribir' })], ['🎧 Escuchar <small>en la calle, en clase y dictado</small>', ascoltoMenu], ['📗 Historias cortas <small>con palabras que ya conoces; tócalas para ver qué significan</small>', storyMenu], ['📚 Lecturas y escuchas <small>por niveles, con preguntas</small>', () => textos()], ['🔍 Matices', () => round(DRILLS.sfumature.make(8), DRILLS.sfumature)], ['🧩 Ordenar frases', () => round(DRILLS.ordina.make(6), { title: 'Ordenar frases' })], ['🏃 Conjugar verbos', () => round(DRILLS.verbi.make(8), { title: 'Conjugar verbos' })], ['🎯 Artículos y plurales', () => round(DRILLS.articoli.make(8), DRILLS.articoli)], ['👯 Consonantes dobles', () => round(DRILLS.doppie.make(8), DRILLS.doppie)], ['⚠️ Falsos amigos', () => round(DRILLS.falsi.make(8), DRILLS.falsi)], ['📍 Preposiciones', () => round(DRILLS.prep.make(8), DRILLS.prep)]];
     if (n) O.splice(2, 0, [`🧗 Se me resisten <small>${n}</small>`, stuckMenu]);
     const i = await choose(O.map(o => o[0]), { cls: 'menu grid' }); if (i < 0) return; await O[i][1]();
   }
@@ -144,17 +144,33 @@ async function stuckMenu() { const L = stuckList().slice(0, 4); for (const e of 
 
 // ---------- lecturas y escuchas ----------
 const textOpen = t => !t.card || hasSticker(t.card);
-async function textos() {
-  for (;;) {
-    const T = TEXTOS.filter(t => t.lvl <= Math.max(S.level, 1) || (t.card && textOpen(t))), i = await choose(['📗 Historias cortas<small>Toca las palabras para ver qué significan</small>', ...T.map(t => `${t.k === 'E' ? '🎧' : '📮'} ${textOpen(t) ? t.title : 'Postal borrada'} ${S.reads[t.id] ? '✓' : ''}<small>${textOpen(t) ? LEVELS[t.lvl] : `Consigue la pegatina de ${ZONAS[t.card].name}`}</small>`)], { cls: 'menu wide' }) - 1; if (i < -1) return; if (i < 0) { await storyMenu(); continue; }
-    if (!textOpen(T[i])) toast('✉️ La tinta está borrada todavía.'); else await leerTexto(T[i]);
+const textOk = t => (S.reads[t.id] || 0) >= t.qs.length, textNuovi = (l, k) => TEXTOS.filter(t => t.lvl === l && !(t.id in S.reads) && (!k || t.k === k) && textOpen(t));
+// Por niveles, lecturas y escuchas aparte; con k, solo esa clase. Las postales van con su pegatina, sea cual sea el nivel
+async function textos(k) {
+  for (let L = Math.max(1, S.level), at = 0;;) {
+    const of = q => TEXTOS.filter(t => t.lvl === L && t.k === q && !t.card), card = TEXTOS.filter(t => t.card), done = A => `${A.filter(textOk).length} de ${A.length}`, O = [];
+    for (const [q, n] of [['L', '📖 Lecturas'], ['E', '🎧 Escuchas']]) if (!k || k === q) O.push([`${n} de ${LEVELS[L]} <small>${done(of(q))}</small>`, () => textList(of(q))]);
+    if (k !== 'E') O.push([`📮 Postales de la maleta <small>${done(card)}</small>`, () => textList(card)], ['📗 Historias cortas <small>toca las palabras para ver qué significan</small>', storyMenu]);
+    if (S.level > 1) O.push(['🎚️ Cambiar de nivel', async () => { const c = await choose(LEVELS.slice(1, S.level + 1), { cls: 'menu', start: L - 1 }); if (c >= 0) L = c + 1; }]);
+    const i = await choose([...O.map(o => o[0]), 'Volver'], { cls: 'menu wide', start: at }); if (!O[i]) return; at = i; await O[i][1]();
   }
+}
+async function textList(T) {
+  for (let i = Math.max(0, T.findIndex(t => !textOk(t) && textOpen(t)));;) {
+    i = await choose([...T.map(t => textOpen(t) ? `${textOk(t) ? '✅' : t.id in S.reads ? '📝' : '▫️'} ${esc(t.title)}${t.card ? `<small>${LEVELS[t.lvl]}</small>` : ''}` : `✉️ Postal borrada<small>Consigue la pegatina de ${ZONAS[t.card].name}</small>`), 'Volver'], { cls: 'menu wide', start: i });
+    if (!T[i]) return; if (!textOpen(T[i])) toast('✉️ La tinta está borrada todavía.'); else await leerTexto(T[i]);
+  }
+}
+// De vez en cuando, quien te enseña palabras tiene además algo para leer o escuchar
+async function offerText(who) {
+  const n = k => textNuovi(S.level, k), e = n('E'), l = n('L'), t = canHear() && e.length && e.length >= l.length ? e[0] : l[0] || e[0]; if (!t) return;
+  if (await choose(['¡Vamos!', 'Ahora no'], { prompt: { who, txt: `${t.k === 'L' ? '📖 Tengo aquí un texto que te vendrá bien' : '🎧 Tengo una conversación que te vendrá bien'}: «${esc(t.title)}». ¿Te animas?` } }) === 0) await leerTexto(t);
 }
 async function leerTexto(t) {
   const hearing = t.k === 'E' && canHear(); let stop = false;
-  const body = (es) => t.l.map(([w, it, tr]) => `<div class="lt"><span class="lwho">${esc(w)}</span> <span class="lit">${esc(it)}</span> ${spkBtn(it, w)}${es ? `<div class="exe">${esc(tr)}</div>` : ''}</div>`).join('');
-  const play = async () => { stop = false; for (const [w, it] of t.l) { if (stop) break; if (!await speak(it, { who: w }) && !TTS.best) break; await sleep(250); } };
-  await panel('panel letter', closeB + `<h2>${t.k === 'E' ? '🎧' : '📮'} ${t.title}</h2><div class="scr txt">${hearing ? '<p class="mean">Escucha sin leer. Puedes repetirlo cuantas veces quieras.</p>' : body(false)}</div><div class="hbtn"><button class="btn2" data-b="play">🔊 Escuchar</button>${hearing ? '<button class="btn2" data-b="show">📄 Ver el texto</button>' : ''}<button class="btn2" data-b="es">👁 Traducción</button><button class="btn" data-b="go">Preguntas ▸</button></div>`, (b, a) => { if (b === 'play') { play(); return; } if (b === 'show') return a.set('.scr', body(false)); if (b === 'es') return a.set('.scr', body(true)); return true; }, { open: a => a.focus('go') }).then(b => { stop = true; hush(); if (b === 'x') t.cancel = 1; else t.cancel = 0; });
+  const body = (es) => t.l.map(([w, it, tr]) => `<div class="lt">${w ? `<span class="lwho">${esc(w)}</span> ` : ''}<span class="lit">${esc(it)}</span> ${spkBtn(it, esMujer(w) ? '' : w)}${es ? `<div class="exe">${esc(tr)}</div>` : ''}</div>`).join('');
+  const play = async () => { stop = false; const cast = t.k === 'E' ? repartir(t.l.map(([who]) => ({ who }))) : {}; for (const [w, it] of t.l) { if (stop) break; if (!await speak(it, cast[w]) && !TTS.best) break; await sleep(250); } };
+  await panel('panel letter', closeB + `<h2>${t.k === 'E' ? '🎧' : t.card ? '📮' : '📖'} ${t.title}</h2><div class="scr txt">${hearing ? '<p class="mean">Escucha sin leer. Puedes repetirlo cuantas veces quieras.</p>' : body(false)}</div><div class="hbtn"><button class="btn2" data-b="play">🔊 Escuchar</button>${hearing ? '<button class="btn2" data-b="show">📄 Ver el texto</button>' : ''}<button class="btn2" data-b="es">👁 Traducción</button><button class="btn" data-b="go">Preguntas ▸</button></div>`, (b, a) => { if (b === 'play') { play(); return; } if (b === 'show') return a.set('.scr', body(false)); if (b === 'es') return a.set('.scr', body(true)); return true; }, { open: a => a.focus('go') }).then(b => { stop = true; hush(); if (b === 'x') t.cancel = 1; else t.cancel = 0; });
   if (t.cancel) return; let ok = 0; for (const [i, q] of t.qs.entries()) { const r = await askQ({ prompt: `${t.title} · ${i + 1} de ${t.qs.length}`, big: esc(q.q), opts: q.o.map(esc), explain: esc(q.why) }, { full: true }); if (r.ok) ok++; }
   if (!(t.id in S.reads)) t.qs.forEach((_, i) => pracNote(t.k === 'E' ? 'E' : 'L', i < ok, t.lvl)); gain(10 * Math.max(0, ok - (S.reads[t.id] || 0))); S.reads[t.id] = Math.max(S.reads[t.id] || 0, ok); planNote(t.k === 'E' ? 'E' : 'L'); save(); toast(`📚 ${ok} de ${t.qs.length} respuestas correctas`);
 }

@@ -58,7 +58,7 @@ const AVVISO = { pa: [[659, 0], [523, .4], [587, .8]], tel: [[440, 0], [440, .5]
 function avviso(k) { try { const t0 = audioCtx().currentTime + .05; for (const [f, at] of AVVISO[k]) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, t0 + at); g.gain.exponentialRampToValueAtTime(.09, t0 + at + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + at + (k === 'tel' ? .4 : 1)); o.connect(g).connect(AC.destination); o.start(t0 + at); o.stop(t0 + at + 1.1); } } catch (e) { } }
 
 // ---------- 2. Las voces ----------
-const esMujer = w => /a$|Mujer|Madre|Ponente/.test(w) && !/^(Turista|Luca|Andrea)$/.test(w) || w === 'Guía';
+const esMujer = w => /a$|trice$|^(Signora|Bea|Insegnante|Giudice|Voce)\b|Mujer|Madre|Ponente/.test(w) && !/^(Turista|Luca|Andrea)$/.test(w) || w === 'Guía';
 const esHombre = v => /luca|diego|cosimo|giuseppe|benigno|calimero|cataldo|gianni|lisandro|rinaldo|\bmale|uomo/i.test(v.name);
 // A cada persona, su voz: si el dispositivo tiene varias italianas buenas se reparten; si no, cambia el tono
 function repartir(ls) {
