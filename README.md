@@ -30,6 +30,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 - **Un anno in Italia**: historia en doce capítulos (seis de B1 y seis de B2) con lectura larga, preguntas, conversación, gramática, relato propio y cuatro decisiones que cambian escenas y el final. Se puede dejar a medias y releer. Está en las librerías y en Practicar.
 - **Hoy te toca**: plan diario según el ritmo y la fecha de examen que se elijan.
 - **Simulacro** de A1 a C2 (Mi nivel): escucha, lectura y estructuras con tiempo, una sola escucha y nota por partes; se puede dejar a medias. Las preguntas son propias y se repiten entre simulacros: no es un examen oficial. Lo escrito y lo oral los valora quien se examina.
+- **Escucha real** (Practicar → Escuchar): 48 escenas, ocho por nivel de A1 a C2 (bares, andenes, mercados, teléfono…), a velocidad natural y con el ruido del lugar; dos preguntas y, después, el texto con lo que se ha acortado. Y 24 **formas cortas** (va be’, ’sto, c’ho, ’ndiamo, se lo sapevo venivo…) con 72 frases para reconocerlas de oído. Habla la voz del dispositivo: el ruido suena por separado, así que no hay efecto de teléfono ni de megafonía en la voz. El ruido se fabrica en el momento, sin descargas.
 - **Escuchas**: diálogos, qué dirías (respuestas solo oídas), idea general, comparar opiniones y dictado.
 - Diálogos por papeles, repetir a la vez que la voz, respuesta rápida y matices.
 - Nueve timbros en los carteles de las zonas y once aspectos, más un traje al reunirlos.
@@ -56,6 +57,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 | `js/frasi.js`, `dialoghi.js`, `fluidez.js`; `historia4.js` | Frases, conversaciones y relatos, y cómo se practican; más textos y quién enseña los temas nuevos |
 | `js/storie.js` (A1–B1), `storie2.js` (B2–C2), `forme.js`, `leggere.js` | Historias cortas, a qué palabra del diccionario corresponde cada forma que sale en ellas, y el lector |
 | `js/anno.js`, `capitoli.js` | La historia por capítulos: textos y funcionamiento |
+| `js/orecchio.js`, `dalvivo.js` | Escucha real: escenas y formas cortas; ruidos, reparto de voces y preguntas |
 | `js/ascolti.js`, `esame.js`, `piano.js` | Escuchas y matices; simulacro; plan diario, papeles y timbros |
 | `js/progreso.js` | Experiencia, rangos, ficha, misiones y «Mi progreso» |
 | `js/viaje.js` | Trenes y transporte de ciudad |

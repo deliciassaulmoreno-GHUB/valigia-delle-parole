@@ -28,7 +28,7 @@ async function pianoOggi() {
   }
 }
 async function ascoltoMenu() {
-  const O = [['🎧 Diálogos y mensajes', textos], ['💡 ¿Qué dirías? <small>las respuestas solo se oyen</small>', situazioni], ['🧠 Idea general <small>sin ver la pregunta</small>', () => ascoltaLungo(IDEE)], ['⚖️ Comparar dos opiniones', () => ascoltaLungo(CONFRONTI)], ['✍️ Dictado', dettato]];
+  const O = [[`🏙️ Escucha real <small>a velocidad natural y con ruido · ${VIVO.filter(vivoOk).length} de ${VIVO.length}</small>`, vivoMenu], ['🎧 Diálogos y mensajes', textos], ['💡 ¿Qué dirías? <small>las respuestas solo se oyen</small>', situazioni], ['🧠 Idea general <small>sin ver la pregunta</small>', () => ascoltaLungo(IDEE)], ['⚖️ Comparar dos opiniones', () => ascoltaLungo(CONFRONTI)], ['✍️ Dictado', dettato]];
   for (;;) { const i = await choose(O.map(o => o[0]), { cls: 'menu wide' }); if (i < 0) return; await O[i][1](); }
 }
 
