@@ -428,13 +428,3 @@ Agente immobiliare: …Diciamo che è un po’ piccolo. // …Digamos que es un 
 ?Da dove viene la luce? // Dalla strada // Da una grande finestra a sud // Dal soffitto di vetro // Dal cortile interno // «Quella viene dal lampione».
 ?Perché alla fine l’agente cambia tono? // Scopre chi ha davanti // Ha trovato un altro cliente // Il proprietario abbassa il prezzo // La donna decide di firmare subito // Es la sobrina del propietario y venía a comprobar cómo lo anunciaban.
 `;
-// Se añaden a las demás lecturas: [quién, italiano, español]
-for (const src of [LETTURE_TEXT, LETTURE2_TEXT]) {
-  let lvl = 1, t; const n = {};
-  for (const l of src.trim().split('\n')) {
-    if (l[0] === '@') { lvl = +l.slice(1); continue; } const p = l.replace(/^[#?]/, '').split(' // ');
-    if (l[0] === '#') { const k = p[0], c = n[k + lvl] = (n[k + lvl] || 0) + 1; TEXTOS.push(t = { id: `x${k}${lvl}_${c}`, k, lvl, title: p[1], l: [], qs: [] }); }
-    else if (l[0] === '?') t.qs.push({ q: p[0], o: p.slice(1, 5), why: p[5] });
-    else { const m = t.k === 'E' ? p[0].match(/^([^:]{2,24}): (.*)$/) : null; t.l.push([m ? m[1] : '', m ? m[2] : p[0], p[1]]); }
-  }
-}

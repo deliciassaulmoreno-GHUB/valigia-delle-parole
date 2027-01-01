@@ -21,7 +21,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 ## Qué hay
 
 - **De A1 a C2**: 8002 entradas de vocabulario (artículo, género, plural, ejemplo y notas de falsos amigos y consonantes dobles) y 97 fichas de gramática. A1 y A2 están en Roma y suman 1493 palabras; B1 y B2 suman 2541, C1 y C2, 3968; de B1 a C2, en Florencia y Venecia. B1 y B2 tienen cuatro bloques cada uno; C1 y C2, dos. No es el temario completo.
-- Nueve zonas, veinte misiones, nueve retos, 17 escenas, 128 lecturas y escuchas por niveles, y encuentros con animales ladrones de palabras.
+- Nueve zonas, veinte misiones, nueve retos, 17 escenas, 224 lecturas y escuchas por niveles, y encuentros con animales ladrones de palabras.
 - **Historias cortas**: 48, propias, ocho por nivel de A1 a C2. Se toca cualquier palabra para ver qué significa y las nuevas salen subrayadas; después, tres preguntas con el texto a la vista, relectura con traducción y voz, y la opción de añadir hasta seis palabras al diccionario. El menú recomienda la que mejor viene según las palabras que ya se conocen.
 - Trenes: elegir asiento, comida de estación para coleccionar (nueve), anuncio para entender (hora, vía, retraso) y viaje con ventanilla o repaso; después del primero, también viaje rápido. Florencia se abre con las pegatinas de Roma y Venecia con las de Florencia; desde B1, las dos.
 - **Combates**: cada animal enseña una palabra nueva y pregunta por las de la zona, las flojas y las pendientes; tres aciertos seguidos golpean doble. Para retar al maestro de una zona hay que haber recordado (★★) hasta diez de sus palabras. Al perder se vuelve a la última pensione, sin perder nada.
@@ -31,7 +31,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 - **Hoy te toca**: plan diario según el ritmo y la fecha de examen que se elijan.
 - **Simulacro** de A1 a C2 (Mi nivel): escucha, lectura y estructuras con tiempo, una sola escucha y nota por partes; se puede dejar a medias. Las preguntas son propias y se repiten entre simulacros: no es un examen oficial. Lo escrito y lo oral los valora quien se examina.
 - **Escucha real** (Practicar → Escuchar): 48 escenas, ocho por nivel de A1 a C2 (bares, andenes, mercados, teléfono…), a velocidad natural y con el ruido del lugar; dos preguntas y, después, el texto con lo que se ha acortado. Y 24 **formas cortas** (va be’, ’sto, c’ho, ’ndiamo, se lo sapevo venivo…) con 72 frases para reconocerlas de oído. Habla la voz del dispositivo: el ruido suena por separado, así que no hay efecto de teléfono ni de megafonía en la voz. El ruido se fabrica en el momento, sin descargas.
-- **Lecturas y escuchas** (Practicar): 128, con al menos ocho de cada clase por nivel de A1 a C2 (avisos, cartas, artículos, entrevistas, mensajes…), dos o tres preguntas y traducción. Quien enseña palabras ofrece una cada tres tandas. Se añaden al final de su nivel en `letture.js` (A1–B1) o `letture2.js` (B2–C2).
+- **Lecturas y escuchas** (Practicar): 224, con al menos dieciséis de cada clase por nivel de A1 a C2 (avisos, cartas, artículos, entrevistas, mensajes…), dos o tres preguntas y traducción. Quien enseña palabras ofrece una cada tres tandas. Se añaden al final de su nivel en `letture3.js` (A1–B1) o `letture4.js` (B2–C2).
 - **Escuchas**: diálogos, qué dirías (respuestas solo oídas), idea general, comparar opiniones y dictado.
 - Diálogos por papeles, repetir a la vez que la voz, respuesta rápida y matices.
 - Nueve timbros en los carteles de las zonas y once aspectos, más un traje al reunirlos.
@@ -55,7 +55,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 | `js/vocab.js`, `gramatica.js`, `ejercicios.js` (A1–A2) y los terminados en `2` a `5` (B1–C2); `vocab6.js` a `vocab14.js`, ampliación de A1 a C2 | Palabras, reglas, verbos, prueba de nivel |
 | `js/roma.js`, `historia.js`; `firenze.js`, `historia2.js`; `venezia.js`, `historia3.js` | Mapas, gente, retos; misiones, escenas, textos |
 | `js/chiacchiere.js`, `chiacchiere2.js`, `parlare.js` | Conversaciones de respuesta libre (guiones A1–B2 y C1–C2) y su mecánica, con el repaso de lo que no salió |
-| `js/frasi.js`, `dialoghi.js`, `fluidez.js`; `historia4.js`, `letture.js`, `letture2.js` | Frases, conversaciones y relatos, y cómo se practican; lecturas y escuchas por niveles y quién enseña los temas nuevos |
+| `js/frasi.js`, `dialoghi.js`, `fluidez.js`; `historia4.js`, `letture.js` a `letture4.js` | Frases, conversaciones y relatos, y cómo se practican; lecturas y escuchas por niveles y quién enseña los temas nuevos |
 | `js/storie.js` (A1–B1), `storie2.js` (B2–C2), `forme.js`, `leggere.js` | Historias cortas, a qué palabra del diccionario corresponde cada forma que sale en ellas, y el lector |
 | `js/anno.js`, `capitoli.js` | La historia por capítulos: textos y funcionamiento |
 | `js/orecchio.js`, `dalvivo.js` | Escucha real: escenas y formas cortas; ruidos, reparto de voces y preguntas |
