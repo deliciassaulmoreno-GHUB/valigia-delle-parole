@@ -1,6 +1,6 @@
 'use strict';
 // ============================================================
-//  FRASES HECHAS Y MOLDES para hablar sin traducir (B1 y B2). nivel|italiano|español|otras formas que también valen (separadas por « / »)
+//  FRASES HECHAS Y MOLDES para hablar sin traducir (de B1 a C2). nivel|italiano|español|otras formas que también valen (separadas por « / »)
 //  La primera línea de cada grupo (@) dice para qué sirven. El id sale del texto italiano: no cambiarlo si ya está publicado.
 // ============================================================
 const FRASES_TEXT = `
@@ -91,6 +91,60 @@ const FRASES_TEXT = `
 4|Non ne posso più di questo rumore.|No aguanto más este ruido.
 4|Me ne sono pentito subito.|Me arrepentí enseguida. (habla un hombre)|Me ne sono pentita subito.
 4|Speriamo che vada tutto bene.|Esperemos que todo vaya bien.|Speriamo che tutto vada bene.
+@Discrepar sin romper (C1)
+5|Capisco il Suo punto di vista, ma non lo condivido.|Entiendo su punto de vista, pero no lo comparto. (de usted)|Comprendo il Suo punto di vista, ma non lo condivido.
+5|Su questo mi permetto di dissentire.|En esto me permito discrepar.|Mi permetto di dissentire su questo.
+5|Non la metterei in questi termini.|Yo no lo plantearía en esos términos.|Io non la metterei in questi termini.
+5|Mi sembra che stiamo perdendo di vista il problema.|Me parece que estamos perdiendo de vista el problema.|Ho l’impressione che stiamo perdendo di vista il problema.
+5|Fino a un certo punto sono d’accordo.|Hasta cierto punto estoy de acuerdo.|Sono d’accordo fino a un certo punto.
+5|Veniamoci incontro.|Lleguemos a un punto medio.|Cerchiamo di venirci incontro.
+5|Ammetto di aver sottovalutato la questione.|Admito que subestimé la cuestión.|Ammetto di avere sottovalutato la questione.
+5|Lasciamo perdere, non ne vale la pena.|Dejémoslo, no merece la pena.|Lasciamo stare, non ne vale la pena.
+@Hablar en público y en el trabajo (C1)
+5|Se non vi dispiace, vorrei aggiungere una cosa.|Si no os importa, querría añadir una cosa.|Se non vi dispiace, aggiungerei una cosa.
+5|Riassumendo, le strade possibili sono due.|En resumen, los caminos posibles son dos.|In sintesi, le strade possibili sono due.
+5|Su questo torneremo più avanti.|Sobre esto volveremos más adelante.|Ci torneremo più avanti.
+5|Mi riservo di rispondere domani.|Me reservo la respuesta para mañana.|Mi riservo di risponderle domani.
+5|Possiamo rimandare la decisione a lunedì?|¿Podemos aplazar la decisión al lunes?|Possiamo rinviare la decisione a lunedì?
+5|Me ne occupo io, non preoccupatevi.|Me encargo yo, no os preocupéis.|Ci penso io, non preoccupatevi.
+5|Resto a disposizione per qualsiasi chiarimento.|Quedo a su disposición para cualquier aclaración.|Resto a disposizione per ogni chiarimento.
+5|Mi scuso per il ritardo con cui rispondo.|Pido disculpas por el retraso en contestar.|Mi scuso per il ritardo nella risposta.
+@Matizar lo que se siente (C1)
+5|Mi mette a disagio parlarne.|Me incomoda hablar de ello.|Parlarne mi mette a disagio.
+5|Ci ho messo un po’ a rendermene conto.|Me costó un poco darme cuenta.|Ci ho messo un po’ ad accorgermene.
+5|Non me la sento di giudicarlo.|No me veo capaz de juzgarlo.|Non mi sento di giudicarlo.
+5|Tutto sommato, poteva andare peggio.|Al fin y al cabo, podía haber ido peor.|Tutto sommato, sarebbe potuta andare peggio.
+5|Per quanto ci provi, non riesco a dimenticarlo.|Por más que lo intento, no consigo olvidarlo.|Per quanto io ci provi, non riesco a dimenticarlo.
+5|Mi ha preso alla sprovvista.|Me pilló desprevenido. (habla un hombre)|Mi ha colto alla sprovvista. / Mi ha colto di sorpresa.
+5|Più ci penso e meno ci credo.|Cuanto más lo pienso, menos me lo creo.|Più ci penso, meno ci credo.
+5|Ho preferito non farne parola con nessuno.|Preferí no decirle una palabra a nadie.|Ho preferito non parlarne con nessuno.
+@Ironía y sobreentendidos (C2)
+6|Figuriamoci se mi ha ringraziato.|Como si fuera a darme las gracias.|Figurati se mi ha ringraziato.
+6|Bella roba, complimenti!|¡Pues vaya, enhorabuena! (con ironía)|Bella roba, tanti complimenti!
+6|Non è che morissi dalla voglia di andarci.|No es que me muriera de ganas de ir.|Non è che morissi dalla voglia di andare.
+6|Se non altro, ci siamo fatti due risate.|Al menos nos hemos echado unas risas.|Almeno ci siamo fatti due risate.
+6|Ci mancherebbe altro!|¡Faltaría más!|Ci mancherebbe!
+6|Chi vivrà vedrà.|El tiempo lo dirá.|Staremo a vedere.
+6|Tanto valeva restarsene a casa.|Para eso, más valía quedarse en casa.|Tanto valeva restare a casa.
+6|L’hai voluta la bicicletta? Adesso pedala.|Tú te lo has buscado, ahora apechuga.|Hai voluto la bicicletta? Adesso pedala. / Hai voluto la bicicletta? E adesso pedala!
+@Precisar con elegancia (C2)
+6|Lungi da me voler fare polemica.|Lejos de mí querer polemizar.|Lungi da me l’intenzione di fare polemica.
+6|A onor del vero, nessuno ce l’aveva chiesto.|En honor a la verdad, nadie nos lo había pedido.|A dire il vero, nessuno ce l’aveva chiesto.
+6|Sia detto fra parentesi, non sono il solo a pensarlo.|Dicho sea entre paréntesis, no soy el único que lo piensa.|Detto fra parentesi, non sono il solo a pensarlo.
+6|Checché se ne dica, è un’opera riuscita.|Digan lo que digan, es una obra lograda.|Qualunque cosa se ne dica, è un’opera riuscita.
+6|Mi limito a constatare che mancano i dati.|Me limito a constatar que faltan los datos.|Mi limito a constatare la mancanza dei dati.
+6|Non vorrei essere frainteso.|No querría que se me malinterpretara. (habla un hombre)|Non vorrei essere fraintesa.
+6|È tutt’altro che scontato.|Está muy lejos de ser evidente.|Non è affatto scontato.
+6|Il che non toglie che avesse ragione lui.|Lo cual no quita que tuviera razón él.|Ciò non toglie che avesse ragione lui.
+@Contar con arte (C2)
+6|E chi s’è visto s’è visto.|Y si te he visto, no me acuerdo.
+6|Detto fatto, prese il cappello e uscì.|Dicho y hecho: cogió el sombrero y salió.|Detto, fatto: prese il cappello e uscì.
+6|Non feci in tempo a sedermi che suonarono alla porta.|No me había dado tiempo a sentarme cuando llamaron a la puerta.|Non avevo fatto in tempo a sedermi che suonarono alla porta.
+6|Era come parlare al muro.|Era como hablarle a la pared.|Era come parlare a un muro.
+6|Ne è passata di acqua sotto i ponti.|Ha llovido mucho desde entonces.|Ne è passata, di acqua, sotto i ponti.
+6|Fu allora che capii di aver sbagliato tutto.|Fue entonces cuando comprendí que me había equivocado en todo.|Fu in quel momento che capii di aver sbagliato tutto.
+6|Per farla breve, non se ne fece nulla.|Resumiendo, al final quedó en nada.|Per farla breve, non se ne fece niente.
+6|Da quel giorno non ci fu più verso di parlargli.|Desde aquel día no hubo manera de hablar con él.|Da quel giorno non ci fu più modo di parlargli.
 `;
 const FRASES = [];
 { let sit = ''; const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, '_').replace(/^_|_$/g, '');

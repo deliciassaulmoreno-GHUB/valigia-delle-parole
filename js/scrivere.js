@@ -106,7 +106,7 @@ async function scriviTesto(t) {
       gain(5 + (r.ok ? 3 : 0) + (rev > 1 ? 2 : 0) + (r.reto ? 2 : 0)); logDay()[5]++; planNote('P'); keep(); sfx('stamp'); go(a, 'end'); a.focus('close');
     }
   }, { open: a => {
-    const e = inp(a); e.value = val; draw(a); e.addEventListener('input', () => { val = e.value; live(a); });
+    const e = inp(a); e.value = val; draw(a); e.addEventListener('input', () => { val = e.value; if (msg) { msg = ''; a.el.querySelector('.cmsg').textContent = ''; } live(a); });
     e.addEventListener('keydown', k => { if (k.key === 'Enter' && (k.ctrlKey || k.metaKey) && !k.isComposing) { k.preventDefault(); k.stopPropagation(); if (!k.repeat) check(a); } });
     a.el.addEventListener('pointerdown', x => { if (x.target.closest('.wk')) x.preventDefault(); }); a.el.addEventListener('click', x => { const k = x.target.closest('.wk'); if (!k) return; e.setRangeText(k.textContent, e.selectionStart, e.selectionEnd, 'end'); val = e.value; live(a); e.focus(); });
     if (!TOUCH) setTimeout(() => { if (view === 'edit' && e.isConnected) e.focus(); }, 60);

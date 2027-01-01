@@ -128,7 +128,7 @@ async function raccontaScritto(R, min) {
   hush(); if (txt.trim()) { const k = S.rel[R.id] || (S.rel[R.id] = {}); k.t = txt.slice(0, 2000); if (done) { k.w = (k.w || 0) + 1; planNote('P'); } save(); if (done) { sfx('stamp'); toast('✍️ Texto guardado en este dispositivo'); } } return r;
 }
 async function racconta(R) {
-  const min = R.lvl < 4 ? 40 : 60, i = await choose(['🎙 Contarlo en voz alta <small>hasta un minuto y medio</small>', `✍️ Escribirlo <small>${min} palabras o más</small>`], { prompt: [`<b>${esc(R.title)}</b><br>${R.pts.map((p, k) => `${k + 1}. ${esc(p)}`).join('<br>')}`], cls: 'wide' }); if (i < 0) return;
+  const min = R.lvl < 4 ? 40 : R.lvl < 5 ? 60 : 90, i = await choose(['🎙 Contarlo en voz alta <small>hasta un minuto y medio</small>', `✍️ Escribirlo <small>${min} palabras o más</small>`], { prompt: [`<b>${esc(R.title)}</b><br>${R.pts.map((p, k) => `${k + 1}. ${esc(p)}`).join('<br>')}`], cls: 'wide' }); if (i < 0) return;
   return i === 1 ? raccontaScritto(R, min) : raccontaOrale(R);
 }
 async function raccontaOrale(R) {
@@ -143,7 +143,7 @@ async function racconti() {
 const fluStats = () => ({ f: Object.values(S.fr).filter(k => k.m >= 3).length, c: DIALOGHI.filter(d => (S.conv[d.id] || 0) & 6).length, r: RACCONTI.filter(d => (S.rel[d.id] || {}).v || (S.rel[d.id] || {}).w).length });
 async function fluidezMenu() {
   for (;;) {
-    const d = frDue().length, x = fallosDue().length, O = [...(x ? [[`🔁 Lo que no te salió (${x}) <small>de tus conversaciones</small>`, falloSet]] : []), ['💬 Conversar con tus palabras <small>sin opciones, de A1 a C2</small>', charlaMenu], [`🔁 Frases para hablar <small>${d ? `te tocan ${d}` : frNew().length ? 'hay nuevas' : 'al día'}</small>`, frasi], ['🗨 Conversaciones con modelo <small>B1 y B2, por pasos</small>', conversaciones], ['📝 Textos cortos <small>escribir y corregir, de A1 a C2</small>', testoMenu], ['🗣 Contar algo <small>hablar o escribir sin guion</small>', racconti], ['🎭 Diálogos por papeles', ruoli], ['⚡ Respuesta rápida <small>contra el reloj</small>', rispostaRapida], ['🎙 Repetir en voz alta', speakMenu]];
+    const d = frDue().length, x = fallosDue().length, O = [...(x ? [[`🔁 Lo que no te salió (${x}) <small>de tus conversaciones</small>`, falloSet]] : []), ['💬 Conversar con tus palabras <small>sin opciones, de A1 a C2</small>', charlaMenu], [`🔁 Frases para hablar <small>${d ? `te tocan ${d}` : frNew().length ? 'hay nuevas' : 'al día'}</small>`, frasi], ['🗨 Conversaciones con modelo <small>de B1 a C2, por pasos</small>', conversaciones], ['📝 Textos cortos <small>escribir y corregir, de A1 a C2</small>', testoMenu], ['🗣 Contar algo <small>hablar o escribir sin guion</small>', racconti], ['🎭 Diálogos por papeles', ruoli], ['⚡ Respuesta rápida <small>contra el reloj</small>', rispostaRapida], ['🎙 Repetir en voz alta', speakMenu]];
     const i = await choose(O.map(o => o[0]), { cls: S.level < 3 ? 'wide' : 'menu wide', prompt: S.level < 3 ? ['Las conversaciones con modelo y los relatos son de B1 en adelante. Puedes probarlos ya, sin prisa.'] : null }); if (i < 0) return; await O[i][1]();
   }
 }

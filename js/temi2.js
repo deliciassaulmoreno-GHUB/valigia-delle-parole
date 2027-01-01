@@ -262,7 +262,7 @@ const TEMI2_TEXT = `
 #6 // Elogio di una cosa inutile // Elogio de una cosa inútil // 📝 Ensayo breve // libre // 6 // Escribe un pequeño ensayo irónico en defensa de algo inútil.
 = la cosa y su inutilidad :: inutil|non serve|a che (?:pro|serve)|superflu|servire|utilit|elogio|spreco
 = una falsa objeción :: si dira|qualcuno|obiett|mi si|diranno|certo|c'e chi|si potrebbe
-= la respuesta, con ironia :: eppure|ma_|appunto|semmai|bensi|proprio|figur|guarda caso|nondimeno|altro che
+= la respuesta, con ironía :: eppure|ma_|appunto|semmai|bensi|proprio|figur|guarda caso|nondimeno|altro che
 = una imagen concreta :: come_|cassett|finestr|tasc|mia nonna|sedia|tavol|bottone|domenica|nuvol|ombrell|scatol
 = el giro final :: insomma|in fondo|forse|dopotutto|sicche|resta|se mai|del resto|ecco perche
 * poner el foco: «è… che», «quanto a…», una dislocación :: (?:e|sono|era) (?:proprio |appunto |forse )?[a-z' ]{2,30} che_|quanto a_|(?:l[oaie]|ne) (?:si|ho|ha|abbiamo)_
