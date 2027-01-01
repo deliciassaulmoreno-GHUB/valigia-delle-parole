@@ -80,8 +80,8 @@ function drawReflection(o, m, t) {
   for (let x = tx - 1; x <= tx + 1; x++) for (let y = ty; y < ty + 3 && wet(x, y); y++) ctx.rect(x * 16, Math.max(top, y * 16), 16, 16 - Math.max(0, top - y * 16));
   ctx.clip(); ctx.globalAlpha = .38; ctx.translate(0, 2 * o.y + 2); ctx.scale(1, -1); blit(ctx, o.s, o.x + wob, o.y); ctx.restore();
 }
-// Globo sobre la cabeza: ! misión, … algo nuevo que aprender, ★ reto
-const markS = k => pxSprite('mark_' + k, 13, 14, 6, 13, P => { P.ell(.5, -7, 5.5, 5, 'white', { k: 0, b: .45 }).poly([[-1, -3], [3, -3], [0, 0]], 'white', { l: .95 }); if (k === '!') P.rect(0, -10, 2, 4, 'red', .5).rect(0, -5, 2, 1, 'red', .5); else if (k === '★') P.poly([[1, -11], [2.4, -8.4], [5, -8], [3, -6], [3.6, -3.4], [1, -4.8], [-1.6, -3.4], [-1, -6], [-3, -8], [-.4, -8.4]], 'gold', { l: .55 }); else if (k === '▣') P.rect(-2, -11, 5, 3, 'red', .35).rect(-1, -8, 3, 2, 'red', .5).rect(-4, -6, 9, 2, 'red', .5); else P.rect(-3, -7, 2, 2, 'blue', .4).rect(0, -7, 2, 2, 'blue', .4).rect(3, -7, 2, 2, 'blue', .4); });
+// Globo sobre la cabeza: ! misión, … algo nuevo que aprender, ★ reto, …C (verde) conversación con tus palabras
+const markS = k => pxSprite('mark_' + k, 13, 14, 6, 13, P => { P.ell(.5, -7, 5.5, 5, 'white', { k: 0, b: .45 }).poly([[-1, -3], [3, -3], [0, 0]], 'white', { l: .95 }); if (k === '!') P.rect(0, -10, 2, 4, 'red', .5).rect(0, -5, 2, 1, 'red', .5); else if (k === '★') P.poly([[1, -11], [2.4, -8.4], [5, -8], [3, -6], [3.6, -3.4], [1, -4.8], [-1.6, -3.4], [-1, -6], [-3, -8], [-.4, -8.4]], 'gold', { l: .55 }); else if (k === '▣') P.rect(-2, -11, 5, 3, 'red', .35).rect(-1, -8, 3, 2, 'red', .5).rect(-4, -6, 9, 2, 'red', .5); else { const c = k === '…C' ? 'leaf' : 'blue'; P.rect(-3, -7, 2, 2, c, .4).rect(0, -7, 2, 2, c, .4).rect(3, -7, 2, 2, c, .4); } });
 function drawMap() {
   const m = G.map, art = getMapArt(G.mapId), mw = m.gnd[0].length, mh = m.gnd.length, q = Math.round, t = G.t; let px = S.x * 16, py = S.y * 16; if (G.mv) { px += G.mv.dx * G.mv.p; py += G.mv.dy * G.mv.p; }
   const cx = q(clamp(px - 112, 0, mw * 16 - W)), cy = q(clamp(py - 72, 0, mh * 16 - H)), x0 = Math.floor(cx / 16), y0 = Math.floor(cy / 16);
@@ -112,7 +112,7 @@ const zoneTemas = id => new Set(ZONAS[id].npcs.flatMap(n => n.t || []).filter(Bo
 // Lo aprendido de una zona, contando solo lo cercano al nivel de quien juega: ★★ quiere decir recordado pasado un tiempo
 const zoneStudy = id => { const T = zoneTemas(id), L = S.level, pool = ALL.filter(e => T.has(e.tema) && e.lvl <= L + 1 && e.lvl >= L - 1); return { have: pool.filter(e => mastery(e.id) >= 2).length, need: Math.min(10, Math.ceil(pool.length * .5)) }; };
 const studied = id => { const s = zoneStudy(id); return s.have >= s.need; }, bossReady = id => !hasSticker(id) && questDone(RETOS[id].need) && studied(id);
-const markOf = n => questFor(n) ? '!' : n.boss && bossReady(G.mapId) ? '★' : teachable(n).some(e => !hasSticker(G.mapId) || e.lvl === S.level) ? '…' : '';
+const markOf = n => questFor(n) ? '!' : n.boss && bossReady(G.mapId) ? '★' : teachable(n).some(e => !hasSticker(G.mapId) || e.lvl === S.level) ? '…' : charlaMark(n.id);
 const nameOfNPC = id => { for (const z of ORDEN) { const n = MAPS[z].npcs.find(x => x.id === id); if (n) return [n, z]; } return []; };
 function where(n, z) {
   if (z !== S.map) return `en ${ZONAS[z].name}`; const dx = n.x - S.x, dy = n.y - S.y, v = Math.abs(dy) > 2 ? (dy < 0 ? 'arriba' : 'abajo') : '', h = Math.abs(dx) > 2 ? (dx < 0 ? 'a la izquierda' : 'a la derecha') : ''; return [v, h].filter(Boolean).join(' y ') || 'aquí al lado';
@@ -154,6 +154,7 @@ async function talkNPC(n) {
     if (mine.length >= 4) add('💬 Charlar y repasar', () => round(weakFirst(mine).slice(0, 6).map(e => makeQ(e)), { title: n.name }));
     if (mine.length >= 4) add('🎙 Practicar en voz alta', () => speakList(shuffle(mine.filter(e => e.ex && e.ex.length < 60)).slice(0, 3).map(e => ({ it: e.ex, es: e.exEs }))));
     const dg = DIALOGHI.filter(d => d.at === n.id && d.lvl <= S.level); if (dg.length) add(`🗣 Conversar <small>${esc(dg[0].title)}</small>`, () => conversa(dg[0]));
+    const ch = charlaAt(n.id); if (ch) add(`💬 Hablar con tus palabras <small>${charlaDone(ch.id) ? 'otra vez, con cambios' : esc(ch.title)}</small>`, () => doCharla(ch));
     if (!opts.length) return; add('👋 Ciao!');
     const i = await choose(opts.map(o => o[0]), { cls: 'wide' }); if (i < 0 || !opts[i][1]) return; if (await opts[i][1]() === 'fin') return; save();
   }

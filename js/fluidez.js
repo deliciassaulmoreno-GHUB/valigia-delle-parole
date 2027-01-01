@@ -95,10 +95,10 @@ async function conversa(D) {
   let ok = 0, n = 0; const miss = [];
   for (const [k, t] of D.turns.entries()) {
     await say([[D.who, t.it, t.es]]); const f = FR[t.id], r = await askFrase(f, MODO[i], { prompt: 'Te toca responder', header: `<div class="prog">${esc(D.title)} · ${k + 1} de ${D.turns.length}<div class="pbar"><i style="width:${k / D.turns.length * 100}%"></i></div></div>` }); if (r.flee) { save(); return; }
-    n++; S.stats[r.ok ? 'ok' : 'ko']++; if (r.ok) ok++; else { miss.push(f); if (!S.fr[f.id]) S.fr[f.id] = { m: 0, ok: 0, ko: 1, due: 0 }; }       // lo que no sale pasa al repaso de frases
+    n++; S.stats[r.ok ? 'ok' : 'ko']++; if (r.ok) ok++; else { miss.push(f); } noteFallo(f.id, r.ok && !r.help);       // lo que no sale vuelve a los 1, 3 y 7 días
   }
   S.conv[D.id] = st | 1 << i; logDay()[5]++; planNote('P'); save(); sfx('stamp');
-  await info('card', `<div class="ctitle">${esc(D.title)}</div><div class="big">${ok === n ? '🌟' : '👏'} ${ok}/${n}</div><div class="mean">${i < 2 ? 'Prueba ahora ' + (i ? 'a decirla en voz alta' : 'sin opciones') + ': es lo que más ayuda a soltarse.' : 'Conversación completa en voz alta.'}</div>${miss.length ? `<div class="miss">${miss.map(f => `<div><b>${esc(f.it)}</b><small>${esc(f.es)}</small></div>`).join('')}</div><div class="small">Estas frases volverán en el repaso.</div>` : ''}`);
+  await info('card', `<div class="ctitle">${esc(D.title)}</div><div class="big">${ok === n ? '🌟' : '👏'} ${ok}/${n}</div><div class="mean">${i < 2 ? 'Prueba ahora ' + (i ? 'a decirla en voz alta' : 'sin opciones') + ': es lo que más ayuda a soltarse.' : 'Conversación completa en voz alta.'}</div>${miss.length ? `<div class="miss">${miss.map(f => `<div><b>${esc(f.it)}</b><small>${esc(f.es)}</small></div>`).join('')}</div><div class="small">Estas frases volverán en unos días.</div>` : ''}`);
 }
 async function conversaciones() {
   for (;;) { const L = DIALOGHI.filter(d => d.lvl <= Math.max(3, S.level)).sort((a, b) => a.lvl - b.lvl), i = await choose(L.map(d => `${esc(d.title)} ${MODO.map((_, k) => (S.conv[d.id] || 0) & 1 << k ? '🔘✍️🎙'.match(/🔘|✍️|🎙/g)[k] : '').join('')}<small>${LEVELS[d.lvl]} · ${esc(d.who)}</small>`), { cls: 'menu wide' }); if (i < 0) return; await conversa(L[i]); }
@@ -143,7 +143,7 @@ async function racconti() {
 const fluStats = () => ({ f: Object.values(S.fr).filter(k => k.m >= 3).length, c: DIALOGHI.filter(d => (S.conv[d.id] || 0) & 6).length, r: RACCONTI.filter(d => (S.rel[d.id] || {}).v || (S.rel[d.id] || {}).w).length });
 async function fluidezMenu() {
   for (;;) {
-    const d = frDue().length, O = [[`🔁 Frases para hablar <small>${d ? `te tocan ${d}` : frNew().length ? 'hay nuevas' : 'al día'}</small>`, frasi], ['💬 Conversaciones <small>contestar de verdad</small>', conversaciones], ['🗣 Contar algo <small>hablar o escribir sin guion</small>', racconti], ['🎭 Diálogos por papeles', ruoli], ['⚡ Respuesta rápida <small>contra el reloj</small>', rispostaRapida], ['🎙 Repetir en voz alta', speakMenu]];
-    const i = await choose(O.map(o => o[0]), { cls: S.level < 3 ? 'wide' : 'menu wide', prompt: S.level < 3 ? ['Las conversaciones y los relatos son de B1 en adelante. Puedes probarlos ya, sin prisa.'] : null }); if (i < 0) return; await O[i][1]();
+    const d = frDue().length, x = fallosDue().length, O = [...(x ? [[`🔁 Lo que no te salió (${x}) <small>de tus conversaciones</small>`, falloSet]] : []), ['💬 Conversar con tus palabras <small>sin opciones, de A1 a C2</small>', charlaMenu], [`🔁 Frases para hablar <small>${d ? `te tocan ${d}` : frNew().length ? 'hay nuevas' : 'al día'}</small>`, frasi], ['🗨 Conversaciones con modelo <small>B1 y B2, por pasos</small>', conversaciones], ['🗣 Contar algo <small>hablar o escribir sin guion</small>', racconti], ['🎭 Diálogos por papeles', ruoli], ['⚡ Respuesta rápida <small>contra el reloj</small>', rispostaRapida], ['🎙 Repetir en voz alta', speakMenu]];
+    const i = await choose(O.map(o => o[0]), { cls: S.level < 3 ? 'wide' : 'menu wide', prompt: S.level < 3 ? ['Las conversaciones con modelo y los relatos son de B1 en adelante. Puedes probarlos ya, sin prisa.'] : null }); if (i < 0) return; await O[i][1]();
   }
 }

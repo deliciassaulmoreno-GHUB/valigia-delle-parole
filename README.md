@@ -34,7 +34,9 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 - Diálogos por papeles, repetir a la vez que la voz, respuesta rápida y matices.
 - Nueve timbros en los carteles de las zonas y once aspectos, más un traje al reunirlos.
 - Repaso con intervalos crecientes por palabra, palabras que se resisten y respuestas escritas (en A1, solo como extra).
-- **Hablar y conversar**: 135 frases hechas con repaso espaciado, 16 conversaciones de B1 y B2 (eligiendo, escribiendo o hablando), 12 relatos para hablar o escribir sin guion y dictado. El juego compara lo escrito con un modelo y otras formas válidas; no corrige textos libres ni evalúa la pronunciación.
+- **Conversar con tus palabras**: 24 conversaciones de siete turnos, cuatro por nivel de A1 a C2, sin opciones. El juego busca en lo que escribes las ideas que pide cada turno, el personaje reacciona según lo que digas y avisa de errores típicos de quien habla español. Sin inteligencia artificial: puede no reconocer una respuesta buena (para eso está «Creo que vale») y no ve todos los fallos. Nada sale del dispositivo. Al repetirlas cambian algunas preguntas, y en la calle quien lleva un globo verde tiene una.
+- **Frases que no te salieron**: lo que falla en cualquier conversación vuelve al cabo de 1, 3 y 7 días, en «Hoy te toca» y en Hablar y conversar.
+- **Hablar y conversar**: 135 frases hechas con repaso espaciado, 16 conversaciones con modelo de B1 y B2 (eligiendo, escribiendo o hablando), 12 relatos para hablar o escribir sin guion y dictado. El juego compara lo escrito con un modelo y otras formas válidas; no corrige textos libres ni evalúa la pronunciación.
 - Hablar en voz alta: modelo, grabación, comparación y autovaloración. Fallar nunca quita lo aprendido.
 - **Vista 3D (beta)**: se enciende en el menú. Las nueve zonas con cámara que gira (Q y E, botones ⟲ ⟳ o arrastrando), once interiores por los que se anda, combates, andenes, viajes en metro, tranvía, vaporetto y tren, y portada. Si el dispositivo no puede con ella, el juego vuelve solo a la vista de siempre.
 
@@ -50,6 +52,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 |---|---|
 | `js/vocab.js`, `gramatica.js`, `ejercicios.js` (A1–A2) y los terminados en `2` a `5` (B1–C2); `vocab6.js` a `vocab14.js`, ampliación de A1 a C2 | Palabras, reglas, verbos, prueba de nivel |
 | `js/roma.js`, `historia.js`; `firenze.js`, `historia2.js`; `venezia.js`, `historia3.js` | Mapas, gente, retos; misiones, escenas, textos |
+| `js/chiacchiere.js`, `chiacchiere2.js`, `parlare.js` | Conversaciones de respuesta libre (guiones A1–B2 y C1–C2) y su mecánica, con el repaso de lo que no salió |
 | `js/frasi.js`, `dialoghi.js`, `fluidez.js`; `historia4.js` | Frases, conversaciones y relatos, y cómo se practican; más textos y quién enseña los temas nuevos |
 | `js/storie.js` (A1–B1), `storie2.js` (B2–C2), `forme.js`, `leggere.js` | Historias cortas, a qué palabra del diccionario corresponde cada forma que sale en ellas, y el lector |
 | `js/anno.js`, `capitoli.js` | La historia por capítulos: textos y funcionamiento |

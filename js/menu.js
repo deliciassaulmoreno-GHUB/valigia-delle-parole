@@ -3,7 +3,7 @@
 //  MENÚS, DICCIONARIO, MALETA, OPCIONES Y ARRANQUE
 // ============================================================
 const ENTRADAS = ALL.length;
-function newSave(name) { return { v: 1, name, look: 'playerf', level: 1, known: {}, flags: {}, adhesivos: [], quests: {}, reads: {}, esc: {}, hab: {}, fr: {}, conv: {}, rel: {}, piano: {}, oggi: {}, sim: {}, timbri: {}, xp: 0, rank: 0, log: {}, pasti: {}, prac: {}, anno: { c: {}, s: {} }, opts: { voice: true, sound: true, music: 2 }, stats: { ok: 0, ko: 0, battles: 0 }, day: {}, map: 'colosseo', x: MAPS.colosseo.arrive[0], y: MAPS.colosseo.arrive[1], dir: 'up', hp: 6 }; }
+function newSave(name) { return { v: 1, name, look: 'playerf', level: 1, known: {}, flags: {}, adhesivos: [], quests: {}, reads: {}, esc: {}, hab: {}, fr: {}, conv: {}, charla: {}, fallos: {}, rel: {}, piano: {}, oggi: {}, sim: {}, timbri: {}, xp: 0, rank: 0, log: {}, pasti: {}, prac: {}, anno: { c: {}, s: {} }, opts: { voice: true, sound: true, music: 2 }, stats: { ok: 0, ko: 0, battles: 0 }, day: {}, map: 'colosseo', x: MAPS.colosseo.arrive[0], y: MAPS.colosseo.arrive[1], dir: 'up', hp: 6 }; }
 async function mainMenu() {
   let i = 0;
   for (;;) {

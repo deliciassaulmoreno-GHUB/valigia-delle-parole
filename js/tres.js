@@ -161,7 +161,7 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
     gl.bindVertexArray(quad); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     T.pv = gl.createVertexArray(); T.pb = gl.createBuffer(); gl.bindVertexArray(T.pv); gl.bindBuffer(gl.ARRAY_BUFFER, T.pb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
     // señales sobre la cabeza: misión, algo nuevo que aprender, reto y timbro
-    const c = mkCanvas(256, 72), g = c.getContext('2d'); [['!', '#fff', '#c0282c'], ['…', '#fff', '#2f6fd0'], ['★', '#fff', '#d89a10'], ['▣', '#fff', '#c0282c']].forEach(([s, bg, fg], i) => { const x = i * 64 + 32; g.fillStyle = '#2a2030'; g.beginPath(); g.ellipse(x, 30, 29, 27, 0, 0, 7); g.moveTo(x - 10, 50); g.lineTo(x, 70); g.lineTo(x + 10, 50); g.fill(); g.fillStyle = bg; g.beginPath(); g.ellipse(x, 30, 25, 23, 0, 0, 7); g.moveTo(x - 7, 50); g.lineTo(x, 64); g.lineTo(x + 7, 50); g.fill(); g.fillStyle = fg; g.font = '900 40px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, s === '…' ? 20 : 32); });
+    const c = mkCanvas(320, 72), g = c.getContext('2d'); [['!', '#fff', '#c0282c'], ['…', '#fff', '#2f6fd0'], ['★', '#fff', '#d89a10'], ['▣', '#fff', '#c0282c'], ['…', '#fff', '#2f8a3c']].forEach(([s, bg, fg], i) => { const x = i * 64 + 32; g.fillStyle = '#2a2030'; g.beginPath(); g.ellipse(x, 30, 29, 27, 0, 0, 7); g.moveTo(x - 10, 50); g.lineTo(x, 70); g.lineTo(x + 10, 50); g.fill(); g.fillStyle = bg; g.beginPath(); g.ellipse(x, 30, 25, 23, 0, 0, 7); g.moveTo(x - 7, 50); g.lineTo(x, 64); g.lineTo(x + 7, 50); g.fill(); g.fillStyle = fg; g.font = '900 40px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, s === '…' ? 20 : 32); });
     T.marks = tex(0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c, gl.LINEAR);
   }
   function fail(e) { console.error(e); dead = true; if (cvs) cvs.classList.add('hidden'); if (S && S.opts) { S.opts.v3d = false; save(); } toast('⚠️ La vista 3D no funciona en este dispositivo. Sigues en la vista de siempre.', 5000); }
@@ -303,13 +303,13 @@ void main(){ vec3 a=texture(uA,u).rgb,b=texture(uB,u).rgb; float d=abs(u.y-.47);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W3, H3); gl.useProgram(P.comp.p); const c = P.comp.u; gl.uniform1i(c.uA, 0); gl.uniform1i(c.uB, 1); gl.uniform1f(c.uNight, N ? 1 : 0); gl.uniform1f(c.uLow, v.low || 0); gl.uniform4f(c.uFx, G.fade || 0, G.wipe || 0, G.flash ? 1 : 0, v.high || 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.a); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
   }
   function marks(VPm, t, signs) {
-    const m = G.map, list = [], add = (x, y, z, k) => list.push([x, y + Math.sin(t * 3.8) * .06, z, '!…★▣'.indexOf(k)]);
+    const m = G.map, list = [], add = (x, y, z, k) => list.push([x, y + Math.sin(t * 3.8) * .06, z, ['!', '…', '★', '▣', '…C'].indexOf(k)]);
     if (signs) signs.forEach(s => add(...s)); else {
     m.npcs.forEach(n => { const k = markOf(n); if (k) { const b = n.mv ? 1 - n.mv.p / 16 : 0; add(n.x + .5 - (n.mv ? n.mv.dx * b : 0), 1.95, n.y + .5 - (n.mv ? n.mv.dy * b : 0), k); } });
     const tb = TIMBRI[G.mapId]; if (tb && !S.timbri[G.mapId]) { const k = Object.keys(m.signs).find(k => m.signs[k] === tb[0]); if (k) { const [x, y] = k.split(',').map(Number); add(x + .5, 1.6, y + .5, '▣'); } }
     }
     if (!list.length) return; gl.disable(gl.DEPTH_TEST); gl.useProgram(P.bb.p); const u = P.bb.u; gl.uniformMatrix4fv(u.uVP, false, VPm); gl.uniform1i(u.uA, 0); gl.bindTexture(gl.TEXTURE_2D, T.marks); gl.bindVertexArray(quad);
-    for (const [x, y, z, i] of list) { gl.uniform4f(u.uB, x, y, z, .036); gl.uniform4f(u.uUV, i / 4, 0, 1 / 4, 1.5 * 72 / 64); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.enable(gl.DEPTH_TEST);
+    for (const [x, y, z, i] of list) { gl.uniform4f(u.uB, x, y, z, .036); gl.uniform4f(u.uUV, i / 5, 0, 1 / 5, 1.5 * 72 / 64); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.enable(gl.DEPTH_TEST);
   }
   function points(w, v, VPm, t, H3) {
     const fc = v.focus;
