@@ -443,11 +443,11 @@ Impiegato: Signora, questa la portiamo a mano. // Señora, esta la llevamos en m
 `;
 // Se añaden a las demás lecturas: [quién, italiano, español]. Las tandas van en orden: el identificador cuenta desde la primera
 const TEXTO_N = {};
-for (const src of [LETTURE_TEXT, LETTURE2_TEXT, LETTURE3_TEXT, LETTURE4_TEXT]) {
+for (const src of [LETTURE_TEXT, LETTURE2_TEXT, LETTURE3_TEXT, LETTURE4_TEXT, LETTURE5_TEXT]) {
   let lvl = 1, t; const n = TEXTO_N;
   for (const l of src.trim().split('\n')) {
     if (l[0] === '@') { lvl = +l.slice(1); continue; } const p = l.replace(/^[#?]/, '').split(' // ');
-    if (l[0] === '#') { const k = p[0], c = n[k + lvl] = (n[k + lvl] || 0) + 1; TEXTOS.push(t = { id: `x${k}${lvl}_${c}`, k, lvl, title: p[1], l: [], qs: [] }); }
+    if (l[0] === '#') { const k = p[0], c = n[k + lvl] = (n[k + lvl] || 0) + 1; TEXTOS.push(t = { id: `x${k}${lvl}_${c}`, k, lvl, title: p[1], l: [], qs: [], lunga: src === LETTURE5_TEXT }); }
     else if (l[0] === '?') t.qs.push({ q: p[0], o: p.slice(1, 5), why: p[5] });
     else { const m = t.k === 'E' ? p[0].match(/^([^:]{2,24}): (.*)$/) : null; t.l.push([m ? m[1] : '', m ? m[2] : p[0], p[1]]); }
   }

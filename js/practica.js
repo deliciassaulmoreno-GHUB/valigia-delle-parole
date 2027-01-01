@@ -157,7 +157,7 @@ async function textos(k) {
 }
 async function textList(T) {
   for (let i = Math.max(0, T.findIndex(t => !textOk(t) && textOpen(t)));;) {
-    i = await choose([...T.map(t => textOpen(t) ? `${textOk(t) ? '✅' : t.id in S.reads ? '📝' : '▫️'} ${esc(t.title)}${t.card ? `<small>${LEVELS[t.lvl]}</small>` : ''}` : `✉️ Postal borrada<small>Consigue la pegatina de ${ZONAS[t.card].name}</small>`), 'Volver'], { cls: 'menu wide', start: i });
+    i = await choose([...T.map(t => textOpen(t) ? `${textOk(t) ? '✅' : t.id in S.reads ? '📝' : '▫️'} ${esc(t.title)}${t.lunga ? '<small>larga</small>' : ''}${t.card ? `<small>${LEVELS[t.lvl]}</small>` : ''}` : `✉️ Postal borrada<small>Consigue la pegatina de ${ZONAS[t.card].name}</small>`), 'Volver'], { cls: 'menu wide', start: i });
     if (!T[i]) return; if (!textOpen(T[i])) toast('✉️ La tinta está borrada todavía.'); else await leerTexto(T[i]);
   }
 }
