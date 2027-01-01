@@ -109,15 +109,15 @@ const info = (cls, html) => panel(cls, '<div class="scr">' + html + '</div><div 
 
 // ---------- preguntas ----------
 const exitBtn = o => o.flee ? '<button class="qx">🏃 Huir</button>' : o.quit ? '<button class="qx" aria-label="Salir">✖</button>' : '';
-// q: { prompt, big, sub, opts (la primera es la buena), explain, speak, auto, after, entry, play (al abrirse), side (qué hacen ◀ y ▶) }
+// q: { prompt, big, sub, opts (la primera es la buena), explain, speak, auto, after, entry, play (al abrirse), side (qué hacen ◀ y ▶), help (botón B) }
 function askQ(q, o = {}) {
   return new Promise(res => {
     const el = $('#quiz'), idx = o.fixed ? q.opts.map((_, i) => i) : shuffle(q.opts.map((_, i) => i)), ans = G.ans = idx.indexOf(0), n = idx.length, total = n + (o.dontKnow ? 1 : 0), long = !!q.side || q.opts.some(t => t.replace(/<[^>]+>/g, '').length > 24);
-    el.className = 'box' + (o.full ? ' full' : '') + (long ? ' one' : ''); let i = 0, answered = false; const cols = long ? 1 : 2;
-    const render = () => { el.innerHTML = exitBtn(o) + (o.header || '') + `<div class="qp">${q.prompt}</div>` + (q.big ? `<div class="qbig">${q.big}${q.speak && !q.auto ? ' ' + spkBtn(q.speak) : ''}</div>` : '') + (q.auto ? `<div class="qbig">${spkBtn(q.speak).replace('class="spk"', 'class="spk hear"')}</div>` : '') + (q.sub ? `<div class="qsub">${q.sub}</div>` : '')
-      + `<div class="opts">${idx.map((t, j) => `<div class="opt ${j === i ? 'sel' : ''}" data-i="${j}">${q.opts[t]}</div>`).join('')}${o.dontKnow ? `<div class="opt dk ${i === n ? 'sel' : ''}" data-i="${n}">No lo sé 🤔</div>` : ''}</div>`; };
+    el.className = 'box' + (o.full ? ' full' : '') + (long ? ' one' : ''); let i = 0, answered = false, drawn = false; const cols = long ? 1 : 2;
+    const render = () => { const top = drawn && (el.querySelector('.lect') || {}).scrollTop; drawn = true; el.innerHTML = exitBtn(o) + (o.header || '') + `<div class="qp">${q.prompt}</div>` + (q.big ? `<div class="qbig">${q.big}${q.speak && !q.auto ? ' ' + spkBtn(q.speak) : ''}</div>` : '') + (q.auto ? `<div class="qbig">${spkBtn(q.speak).replace('class="spk"', 'class="spk hear"')}</div>` : '') + (q.sub ? `<div class="qsub">${q.sub}</div>` : '')
+      + `<div class="opts">${idx.map((t, j) => `<div class="opt ${j === i ? 'sel' : ''}" data-i="${j}">${q.opts[t]}</div>`).join('')}${o.dontKnow ? `<div class="opt dk ${i === n ? 'sel' : ''}" data-i="${n}">No lo sé 🤔</div>` : ''}</div>`; if (top) el.querySelector('.lect').scrollTop = top; };
     const m = { key(k) { if (answered) return;
-      if (q.side && (k === 'left' || k === 'right')) return q.side(k); if (k === 'left') i = (i + total - 1) % total; else if (k === 'right') i = (i + 1) % total; else if (k === 'up') i = (i + total - cols) % total; else if (k === 'down') i = i + cols < total ? i + cols : i % cols; else if (k === 'a') return answer(i); else if (k === 'b' && (o.flee || o.quit)) return flee(); else return; sfx('sel'); render(); } }, flee = () => { popModal(m); el.classList.add('hidden'); hush(); res({ flee: true }); };
+      if (q.side && (k === 'left' || k === 'right')) return q.side(k); if (k === 'left') i = (i + total - 1) % total; else if (k === 'right') i = (i + 1) % total; else if (k === 'up') i = (i + total - cols) % total; else if (k === 'down') i = i + cols < total ? i + cols : i % cols; else if (k === 'a') return answer(i); else if (k === 'b' && (o.flee || o.quit)) return flee(); else if (k === 'b' && q.help) return q.help(); else return; sfx('sel'); render(); } }, flee = () => { popModal(m); el.classList.add('hidden'); hush(); res({ flee: true }); };
     async function answer(j) {
       answered = true; popModal(m); if (q.side) hush(); const ok = j === ans, chosen = j < n ? idx[j] : -1;
       if (o.quiet) { el.classList.add('hidden'); return res({ ok, chosen }); }

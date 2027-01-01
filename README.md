@@ -32,6 +32,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 - **Simulacro** de A1 a C2 (Mi nivel): escucha, lectura y estructuras con tiempo, una sola escucha y nota por partes; se puede dejar a medias. Las preguntas son propias y se repiten entre simulacros: no es un examen oficial. Lo escrito y lo oral los valora quien se examina.
 - **Escucha real** (Practicar → Escuchar): 48 escenas, ocho por nivel de A1 a C2 (bares, andenes, mercados, teléfono…), a velocidad natural y con el ruido del lugar; dos preguntas y, después, el texto con lo que se ha acortado. Y 24 **formas cortas** (va be’, ’sto, c’ho, ’ndiamo, se lo sapevo venivo…) con 72 frases para reconocerlas de oído. Habla la voz del dispositivo: el ruido suena por separado, así que no hay efecto de teléfono ni de megafonía en la voz. El ruido se fabrica en el momento, sin descargas.
 - **Lecturas y escuchas** (Practicar): 224, con al menos dieciséis de cada clase por nivel de A1 a C2 (avisos, cartas, artículos, entrevistas, mensajes…), dos o tres preguntas y traducción. Quien enseña palabras ofrece una cada tres tandas. Se añaden al final de su nivel en `letture3.js` (A1–B1) o `letture4.js` (B2–C2).
+- **Cosas reales** (Practicar): 50 papeles, carteles y pantallas de A1 a C2 (lista de precios, ticket, billete, basura, prospecto, multa, contrato…) dibujados según su formato, con una situación y dos preguntas de «¿qué harías?»; al final, la traducción línea a línea. El botón 💡 (o B) enseña tres palabras de ayuda. Son inventados y sin voz: textos para leer.
 - **Escuchas**: diálogos, qué dirías (respuestas solo oídas), idea general, comparar opiniones y dictado.
 - Diálogos por papeles, repetir a la vez que la voz, respuesta rápida y matices.
 - Nueve timbros en los carteles de las zonas y once aspectos, más un traje al reunirlos.
@@ -56,6 +57,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 | `js/roma.js`, `historia.js`; `firenze.js`, `historia2.js`; `venezia.js`, `historia3.js` | Mapas, gente, retos; misiones, escenas, textos |
 | `js/chiacchiere.js`, `chiacchiere2.js`, `parlare.js` | Conversaciones de respuesta libre (guiones A1–B2 y C1–C2) y su mecánica, con el repaso de lo que no salió |
 | `js/frasi.js`, `dialoghi.js`, `fluidez.js`; `historia4.js`, `letture.js` a `letture4.js` | Frases, conversaciones y relatos, y cómo se practican; lecturas y escuchas por niveles y quién enseña los temas nuevos |
+| `js/carte.js`, `reali.js` | Cosas reales: documentos, preguntas y palabras (formato en la cabecera; se añaden al final de su nivel), y su dibujo, ayudas y menú |
 | `js/storie.js` (A1–B1), `storie2.js` (B2–C2), `forme.js`, `leggere.js` | Historias cortas, a qué palabra del diccionario corresponde cada forma que sale en ellas, y el lector |
 | `js/anno.js`, `capitoli.js` | La historia por capítulos: textos y funcionamiento |
 | `js/orecchio.js`, `dalvivo.js` | Escucha real: escenas y formas cortas; ruidos, reparto de voces y preguntas |

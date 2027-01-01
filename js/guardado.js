@@ -42,7 +42,7 @@ addEventListener('pagehide', saveOnLeave);
 function repairSave(s) {
   const base = newSave(s.name || 'Viaggiatore');
   for (const k in base) if (s[k] === undefined) s[k] = base[k];
-  for (const k of ['quests', 'reads', 'opts', 'stats', 'day', 'esc', 'hab', 'fr', 'conv', 'charla', 'fallos', 'vivo', 'corte', 'rel', 'piano', 'oggi', 'sim', 'timbri', 'anno', 'log', 'pasti', 'prac']) if (!isObj(s[k])) s[k] = base[k];
+  for (const k of ['quests', 'reads', 'opts', 'stats', 'day', 'esc', 'hab', 'fr', 'conv', 'charla', 'fallos', 'vivo', 'corte', 'carte', 'rel', 'piano', 'oggi', 'sim', 'timbri', 'anno', 'log', 'pasti', 'prac']) if (!isObj(s[k])) s[k] = base[k];
   for (const k of ['ok', 'ko', 'battles']) if (!isNum(s.stats[k])) s.stats[k] = 0;
   s.level = isNum(s.level) ? Math.max(1, Math.min(TOP, Math.round(s.level))) : 1; if (!isNum(s.xp) || s.xp < 0) s.xp = 0; if (!isNum(s.hp) || s.hp < 1) s.hp = 6;
   const far = Date.now() + 200 * DAY;                                   // con el reloj mal puesto, un repaso podía quedar para dentro de años
@@ -54,7 +54,7 @@ function repairSave(s) {
   }
   for (const id in s.rel) if (!isObj(s.rel[id])) delete s.rel[id]; for (const id in s.conv) if (!isNum(s.conv[id])) delete s.conv[id];
   for (const id in s.charla) { const k = s.charla[id]; if (!isObj(k)) delete s.charla[id]; else for (const f of ['n', 'b']) if (!isNum(k[f]) || k[f] < 0) k[f] = 0; }
-  for (const o of [s.vivo, s.corte]) for (const k in o) if (!isNum(o[k]) || o[k] < 0) delete o[k]; if (s.opts.ruido !== undefined && ![0, 1, 2].includes(s.opts.ruido)) delete s.opts.ruido;
+  for (const o of [s.vivo, s.corte, s.carte]) for (const k in o) if (!isNum(o[k]) || o[k] < 0) delete o[k]; if (s.opts.ruido !== undefined && ![0, 1, 2].includes(s.opts.ruido)) delete s.opts.ruido;
   for (const k in s.fallos) { const x = s.fallos[k]; if (!isObj(x) || !isNum(x.d) || ![1, 3, 7].includes(x.i)) delete s.fallos[k]; else x.d = Math.min(x.d, Date.now() + 7 * DAY); }
   if (!isObj(s.oggi.c)) s.oggi = {}; if (s.piano.r !== undefined && ![0, 1, 2].includes(s.piano.r)) delete s.piano.r; if (typeof s.piano.f !== 'string') s.piano.f = ''; for (const id in s.sim) if (!isObj(s.sim[id])) delete s.sim[id];
   for (const k of ['c', 's']) if (!isObj(s.anno[k])) s.anno[k] = {}; for (const id in s.anno.c) { const k = s.anno.c[id]; if (!isObj(k)) { delete s.anno.c[id]; continue; } for (const f of ['i', 'ok', 'n']) if (!isNum(k[f]) || k[f] < 0) k[f] = 0; k.i = Math.floor(k.i); }
