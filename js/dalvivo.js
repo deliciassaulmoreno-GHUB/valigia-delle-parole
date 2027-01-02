@@ -62,8 +62,8 @@ const esMujer = w => /a$|trice$|^(Signora|Bea|Insegnante|Giudice|Voce|Moglie|Cri
 const esHombre = v => /luca|diego|cosimo|giuseppe|benigno|calimero|cataldo|gianni|lisandro|rinaldo|\bmale|uomo/i.test(v.name);
 // A cada persona, su voz: si el dispositivo tiene varias italianas buenas se reparten; si no, cambia el tono
 function repartir(ls) {
-  const good = TTS.list.filter(v => voiceScore(v) > 0), cast = {}, used = { m: 0, f: 0 };
-  for (const { who } of ls) { if (cast[who]) continue; const f = esMujer(who), sex = f ? 'f' : 'm', n = used[sex]++, own = good.filter(v => esHombre(v) !== f), voice = own.length ? own[n % own.length] : TTS.best, match = own.length > 0; cast[who] = { voice, pitch: (match ? 1 : f ? 1.25 : .78) + (match && n < own.length ? 0 : n * .14) }; }
+  const good = TTS.list.filter(v => !v.rec && voiceScore(v) > 0), slots = vociDi(ls.map(l => l.who)), cast = {}, used = { m: 0, f: 0 };
+  for (const { who } of ls) { if (cast[who]) continue; const f = esMujer(who), sex = f ? 'f' : 'm', n = used[sex]++, own = good.filter(v => esHombre(v) !== f), voice = own.length ? own[n % own.length] : TTS.dev, match = own.length > 0; cast[who] = { who, slot: slots[who], voice, pitch: (match ? 1 : f ? 1.25 : .78) + (match && n < own.length ? 0 : n * .14) }; }
   return cast;
 }
 // Tal como se oiría allí: a velocidad natural y con ruido. Despacio: solo las voces

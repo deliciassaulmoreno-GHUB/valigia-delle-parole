@@ -47,7 +47,9 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 
 ## Voz y privacidad
 
-- Usa la voz italiana (`it-IT`) del dispositivo. En iPhone conviene descargar una «mejorada» en Ajustes → Accesibilidad → Contenido leído → Voces → Italiano. Si no hay voz italiana, no se usa otra. Las voces marcadas con 🌐 son del navegador y envían la frase del juego a su proveedor.
+- **Voces grabadas**: unas 25.100 palabras y frases del juego, con cuatro voces sintéticas (dos de mujer y dos de hombre). Están en `audio/`, en paquetes de unos 400 KB que se descargan la primera vez que hacen falta y se guardan en el dispositivo (`valigia-voci`). Los anuncios de tren, que cambian cada vez, se montan con trozos grabados. Lo que no se puede descargar lo dice la voz del dispositivo, que también se puede elegir en Opciones → Voz.
+- Son sintéticas: los acentos de las palabras dudosas se han revisado a mano, pero puede quedar alguna mal dicha.
+- Voz del dispositivo (solo si es italiana, `it-IT`): en iPhone conviene descargar una «mejorada» en Ajustes → Accesibilidad → Contenido leído → Voces → Italiano. Si no hay voz italiana, no se usa otra. Las voces marcadas con 🌐 son del navegador y envían la frase del juego a su proveedor.
 - La grabación se queda en memoria y se borra al pasar de frase. No hay reconocimiento de voz.
 - La partida, con los textos que escribas en los relatos, se guarda solo en el navegador (`localStorage`, claves `valigia-*`; cachés `valigia-*`).
 
@@ -63,6 +65,7 @@ python servir.py --wifi   # también desde el móvil, en la misma Wi-Fi
 | `js/carte.js`, `reali.js` | Cosas reales: documentos, preguntas y palabras (formato en la cabecera; se añaden al final de su nivel), y su dibujo, ayudas y menú |
 | `js/storie.js` (A1–B1), `storie2.js` (B2–C2), `forme.js`, `leggere.js` | Historias cortas, a qué palabra del diccionario corresponde cada forma que sale en ellas, y el lector |
 | `js/anno.js`, `capitoli.js` | La historia por capítulos: textos y funcionamiento |
+| `js/voz.js`, `voci.js`, `audio/` | Voz y efectos; índice de las voces grabadas (generado) y sus paquetes. Voces: «Paola» de Piper (datos CC0) y «Sara» y «Nicola» de Kokoro-82M (Apache 2.0) |
 | `js/orecchio.js`, `dalvivo.js` | Escucha real: escenas y formas cortas; ruidos, reparto de voces y preguntas |
 | `js/ascolti.js`, `esame.js`, `piano.js` | Escuchas y matices; simulacro; plan diario, papeles y timbros |
 | `js/progreso.js` | Experiencia, rangos, ficha, misiones y «Mi progreso» |
@@ -81,5 +84,10 @@ Al publicar cambios, sube el número `?v=` en `index.html` (todos) para que los 
 node herramientas/comprobar.js        # contenido, mapas, versiones, aislamiento
 node herramientas/partida.js movil    # juega la partida en Chrome, por partes (móvil)
 node herramientas/partida.js pc       # lo mismo en ordenador
+# voces grabadas: lista, grabación (Python con piper-tts y kokoro-onnx, modelos en .voci/modelos) y paquetes
+node herramientas/voces/reunir.js .voci/lista.json
+python herramientas/voces/grabar.py .voci/lista.json paola 0 1
+python herramientas/voces/grabar.py .voci/lista.json kokoro 0 1
+node herramientas/voces/empaquetar.js .voci/lista.json
 node herramientas/musica/generar.js   # regenera la música
 ```

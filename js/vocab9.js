@@ -330,7 +330,7 @@ l'ostacolo|gli ostacoli|m|el obstáculo|Abbiamo superato ogni ostacolo.|Hemos su
 il paragone|i paragoni|m|la comparación|Non c'è paragone.|No hay comparación.
 la perdita|le perdite|f|la pérdida; la fuga (de agua, gas)|È una perdita di tempo.|Es una pérdida de tiempo.
 la precisione||f|la precisión|Lavora con precisione.|Trabaja con precisión.
-il principio|i principi|m|el principio (norma)|È una questione di principio.|Es una cuestión de principios.|·Con otro acento, «i prìncipi» son los príncipes.
+il principio|i princìpi|m|el principio (norma)|È una questione di principio.|Es una cuestión de principios.|·Se escribe casi siempre «principi»; «i prìncipi» son los príncipes.
 la priorità|le priorità|f|la prioridad|La salute è la priorità.|La salud es la prioridad.
 la questione|le questioni|f|la cuestión|È una questione delicata.|Es una cuestión delicada.
 la realtà|le realtà|f|la realidad|La realtà è un'altra.|La realidad es otra.
